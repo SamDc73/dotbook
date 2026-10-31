@@ -1,70 +1,52 @@
-import { Paths } from "expo-file-system"
 import { ExpoSpeechRecognitionModule } from "expo-speech-recognition"
 import { Platform } from "react-native"
 
-// The device's own recognizer, English only (V0.1 feature 15). On Android the
-// on-device model is used when it is installed; otherwise the default service,
-// which may send audio to Google — noted, not hidden, in `engineId`.
+// The device's own recognizer, English only (V0.1 feature 15). Only the words
+// are kept — they become the line; no audio is recorded or stored.
 
+// On Android a recognizer must be on the device or picked in Settings → voice
+// input; a phone with neither (GrapheneOS without Google) shows no mic rather
+// than one that fails on every tap.
 export function available() {
-	return ExpoSpeechRecognitionModule.isRecognitionAvailable()
+	if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) return false
+	if (Platform.OS !== "android") return true
+	return (
+		ExpoSpeechRecognitionModule.supportsOnDeviceRecognition() ||
+		ExpoSpeechRecognitionModule.getDefaultRecognitionService().packageName !== ""
+	)
 }
 
-/**
- * Start listening. Returns the engine id recorded with the voice note, so a
- * better recognizer later can tell which recordings to re-run.
- */
 export async function startListening() {
-	const onDevice = await onDeviceReady()
 	ExpoSpeechRecognitionModule.start({
 		lang: "en-US",
 		interimResults: true,
 		maxAlternatives: 1,
-		requiresOnDeviceRecognition: onDevice,
-		recordingOptions: recordingOptions(),
+		requiresOnDeviceRecognition: await onDeviceReady(),
 	})
-	return engineId(onDevice)
 }
 
 export function stopListening() {
 	ExpoSpeechRecognitionModule.stop()
 }
 
-// Android 13+ ships an on-device recognizer, but its English model has to be
-// installed once by the person (Settings → Android System Intelligence). Until
-// then the default service is used, so the button still works on first use.
+// Android 13+ recognizes on the device once its English model is installed.
+// When it is not, Android is asked once per launch to fetch it (a dialog on 13,
+// a download on 14+); until it lands the default service is used — which may
+// send audio to Google — so the button still works on first use.
+let askedForModel = false
 async function onDeviceReady() {
 	if (Platform.OS !== "android" || !ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
 		return false
 	}
 	try {
 		const { installedLocales } = await ExpoSpeechRecognitionModule.getSupportedLocales({})
-		return installedLocales.some((locale) => locale.startsWith("en"))
+		if (installedLocales.some((locale) => locale.startsWith("en"))) return true
+		if (!askedForModel) {
+			askedForModel = true
+			ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: "en-US" }).catch(() => undefined)
+		}
+		return false
 	} catch {
 		return false
 	}
-}
-
-// The audio is kept, not discarded: transcripts are derived data and a better
-// engine later can re-run over old recordings. Saved under the document
-// directory so the OS never clears it. Android 13+ and iOS only — elsewhere
-// (web, older Android) the recognizer cannot hand the audio back.
-function recordingOptions() {
-	if (!ExpoSpeechRecognitionModule.supportsRecording()) {
-		return undefined
-	}
-	return { persist: true, outputDirectory: Paths.document.uri, outputFileName: `voice-${Date.now()}.wav` }
-}
-
-function engineId(onDevice) {
-	if (Platform.OS === "web") {
-		return "web-speech"
-	}
-	if (Platform.OS === "ios") {
-		return "ios-sfspeech"
-	}
-	if (onDevice) {
-		return "android-on-device"
-	}
-	return ExpoSpeechRecognitionModule.getDefaultRecognitionService().packageName || "android-speech"
 }

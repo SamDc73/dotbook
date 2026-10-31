@@ -37,9 +37,9 @@ const MINUTE_MS = 60 * 1000
 export function Composer({ day, seam = false, onSubmit, onListOpen, inputRef }) {
 	const db = useDb()
 	const [text, setText] = useDraft(DRAFT_KEY)
-	// The recording behind the current text, when it came from the microphone.
-	// Submitted with the line so it is marked `source: voice` and the audio is kept.
-	const [voice, setVoice] = useState(null)
+	// Whether the current text came from the microphone: submitted with the line
+	// so it is marked `source: voice`.
+	const [voice, setVoice] = useState(false)
 	// Which row of the open list ↑ ↓ have reached; reset whenever the text changes.
 	const [highlight, setHighlight] = useState(0)
 	const now = useMinute()
@@ -100,15 +100,15 @@ export function Composer({ day, seam = false, onSubmit, onListOpen, inputRef }) 
 		if (next.startsWith("/") && !text.startsWith("/")) onListOpen?.()
 		setText(next)
 		setHighlight(0)
-		// Clearing the line drops the recording with it: what is submitted must be what was heard.
-		if (next === "") setVoice(null)
+		// Clearing the line drops the voice mark with it: what is submitted must be what was heard.
+		if (next === "") setVoice(false)
 	}
 
 	// The transcript lands in the line and is NOT submitted: a transcribed line
 	// is an ordinary line, and a misheard word gets fixed before Enter.
-	function heard(take) {
-		setText(take.transcript)
-		setVoice(take)
+	function heard(transcript) {
+		setText(transcript)
+		setVoice(true)
 	}
 
 	async function submit() {
@@ -132,7 +132,7 @@ export function Composer({ day, seam = false, onSubmit, onListOpen, inputRef }) 
 		await onSubmit(line, voice)
 		tap("logged")
 		setText("")
-		setVoice(null)
+		setVoice(false)
 	}
 
 	return (

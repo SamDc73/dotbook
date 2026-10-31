@@ -10,29 +10,22 @@ import { Icon } from "./ui/Icon"
 // delivered on web, which would leave the microphone open.
 //
 // `onTranscript` fires as words arrive, so the composer shows what was heard;
-// `onDone` fires once with the final transcript and the kept audio, if any.
+// `onDone` fires once with the final transcript. Only the words are kept.
 export function MicButton({ onTranscript, onDone }) {
 	const [listening, setListening] = useState(false)
-	// The recording in progress — not state, nothing renders from it.
-	const take = useRef(null)
+	// What has been heard so far — not state, nothing renders from it.
+	const heard = useRef("")
 
 	useSpeechRecognitionEvent("start", () => setListening(true))
 	useSpeechRecognitionEvent("result", (event) => {
-		const transcript = event.results[0]?.transcript ?? ""
-		if (take.current) take.current.transcript = transcript
-		onTranscript(transcript)
-	})
-	useSpeechRecognitionEvent("audioend", (event) => {
-		if (!take.current) return
-		take.current.uri = event.uri
-		take.current.durationMs = Date.now() - take.current.startedAt
+		heard.current = event.results[0]?.transcript ?? ""
+		onTranscript(heard.current)
 	})
 	useSpeechRecognitionEvent("end", () => {
 		setListening(false)
-		const finished = take.current
-		take.current = null
 		// No speech heard: nothing is written and nothing nags.
-		if (finished?.transcript) onDone(finished)
+		if (heard.current) onDone(heard.current)
+		heard.current = ""
 	})
 
 	if (!available()) return null
@@ -44,8 +37,8 @@ export function MicButton({ onTranscript, onDone }) {
 		}
 		const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync()
 		if (!granted) return
-		take.current = { transcript: "", uri: null, durationMs: null, startedAt: Date.now(), engine: null }
-		take.current.engine = await startListening()
+		heard.current = ""
+		await startListening()
 	}
 
 	return (

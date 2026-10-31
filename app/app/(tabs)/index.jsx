@@ -27,7 +27,6 @@ import Storage from "../../lib/kv"
 import { offerUndo } from "../../lib/undo"
 import { useDayNav } from "../../lib/use-day-nav"
 import { useToday } from "../../lib/use-today"
-import { saveVoiceNote } from "../../voice/notes"
 
 const ORDER_KEY = "entry-order" // "typing" | "chronological"
 const ORDER_QUERY = ["pref", ORDER_KEY]
@@ -93,16 +92,14 @@ export default function Today() {
 		Storage.setItemAsync(ORDER_KEY, next)
 	}
 
-	// `voice` is set when the line was transcribed: the row is marked `source: voice`
-	// and the recording, when the platform could keep one, is saved against it.
+	// `voice` is set when the line was transcribed: the row is marked `source: voice`.
 	async function submit(text, voice) {
 		if (text === "") return
 		// Read today now, not at the last render: a line typed in the minute after
 		// midnight belongs to the new day.
 		const target = picked ?? today()
 		const stamped = stampedNow(text, target)
-		const id = await addEntry(db, { day: target, ...stamped, source: voice ? "voice" : "manual" })
-		if (voice?.uri) await saveVoiceNote(db, { entryId: id, ...voice })
+		await addEntry(db, { day: target, ...stamped, source: voice ? "voice" : "manual" })
 		// The composer is the log's last row: keep it in view as the log grows.
 		list.current?.scrollToEnd({ animated: true })
 	}
