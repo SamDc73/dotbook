@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
-import { Platform, Pressable, SectionList, View } from "react-native"
+import { Pressable, SectionList, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
@@ -113,7 +113,7 @@ export default function Todos() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

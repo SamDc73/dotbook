@@ -1,6 +1,6 @@
 import { effectiveTick } from "@dotbook/core/habits"
 import { useCallback, useMemo, useState } from "react"
-import { Platform, Pressable, ScrollView, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { DayHeader, HabitCells } from "../../components/HabitGrid"
@@ -77,7 +77,7 @@ export default function Habits() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

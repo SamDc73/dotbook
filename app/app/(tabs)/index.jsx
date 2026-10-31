@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar"
 import Clock from "lucide-react-native/icons/clock"
 import List from "lucide-react-native/icons/list"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Platform, Pressable, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { Composer } from "../../components/Composer"
@@ -169,7 +169,7 @@ export default function Today() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

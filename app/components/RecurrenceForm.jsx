@@ -63,7 +63,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel }) {
 					</Choice>
 				))}
 				<Input
-					className={`${SMALL} w-xl text-center`}
+					className={`${SMALL} w-xl`}
 					value={interval}
 					onChangeText={setEvery}
 					keyboardType="number-pad"
@@ -85,7 +85,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel }) {
 				<Input className={`${SMALL} w-3xl`} value={time} onChangeText={setTime} placeholder="2:00 pm" />
 				<Text variant="eyebrow">for</Text>
 				<Input
-					className={`${SMALL} w-2xl text-center`}
+					className={`${SMALL} w-2xl`}
 					value={duration}
 					onChangeText={setDuration}
 					keyboardType="number-pad"

@@ -2,7 +2,7 @@ import { partsFromRule } from "@dotbook/core/recurrence"
 import * as DocumentPicker from "expo-document-picker"
 import { File } from "expo-file-system"
 import { useState } from "react"
-import { FlatList, Platform, Pressable, View } from "react-native"
+import { FlatList, Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
@@ -73,7 +73,7 @@ export default function Recurring() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

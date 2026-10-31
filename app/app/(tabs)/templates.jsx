@@ -3,7 +3,7 @@ import Bell from "lucide-react-native/icons/bell"
 import Plus from "lucide-react-native/icons/plus"
 import X from "lucide-react-native/icons/x"
 import { useState } from "react"
-import { Platform, Pressable, ScrollView, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
@@ -85,7 +85,7 @@ export default function Templates() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

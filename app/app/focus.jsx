@@ -2,7 +2,7 @@ import { useRouter } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import { useEffect, useState } from "react"
-import { Platform, Pressable, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { KeyboardAvoidingView } from "../components/KeyboardAvoidingView"
@@ -54,7 +54,7 @@ export default function Focus() {
 
 	return (
 		<KeyboardAvoidingView
-			behavior={Platform.OS === "ios" ? "padding" : "height"}
+			behavior="padding"
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>

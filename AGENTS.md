@@ -69,6 +69,13 @@ nothing about the web at runtime; the browser check does.
    platform. One explicit `.js` made the web app write its login token to
    localStorage and read it from the native store — logged in, yet bounced to
    the login page.
+8. **`KeyboardAvoidingView behavior="padding"`, never `"height"`.** NativeWind
+   compiles `flex-1` to `flexGrow: 1` / `flexBasis: 0%`, which outranks the
+   `flex: 0` + `height` that `"height"` sets: the screen never shrinks and the
+   keyboard covers every input at the bottom.
+9. **No text-align class on an `Input`.** NativeWind 5's TextInput maps
+   `textAlign` to a prop with a path of `true` and calls `.split` on it: on
+   native the screen throws "undefined is not a function".
 
 ### No telemetry
 
