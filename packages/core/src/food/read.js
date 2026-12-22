@@ -48,8 +48,9 @@ export async function readFoods(foods, text, { eating = false, search = searchFo
 
 async function identify(foods, piece, search) {
 	if (isMeal(piece.name)) return null
-	const evidence = piece.eating || piece.qty !== null || piece.typedKcal !== null
-	if (!evidence && AMBIGUOUS.has(piece.name)) return null
+	// A bare number settles `4 dates`, but not a misspelling: `phone 16` is no corn pone.
+	const evidence = piece.eating || piece.unit !== null || piece.typedKcal !== null
+	if (!evidence && piece.qty === null && AMBIGUOUS.has(piece.name)) return null
 	const found = await search(foods, piece.name, { limit: evidence ? 1 : DEEP, exact: !evidence })
 	const sure = found.find(({ coverage, names }) => (evidence ? coverage >= PLAUSIBLE : names && coverage >= CERTAIN))
 	return sure?.food ?? null

@@ -44,5 +44,10 @@ Bun.serve({ fetch: app.fetch, port: CONFIG.port })
 
 // Every line whose foods were never read, or were read under older rules.
 for (const user of await users(accounts)) {
-	await readAllFoods(await databaseFor(user.id))
+	try {
+		await readAllFoods(await databaseFor(user.id))
+	} catch (error) {
+		// Derived data: worth a line in the log, never the server.
+		console.error("reading foods:", error)
+	}
 }

@@ -26,7 +26,7 @@ const ALWAYS = { from: "0000-00-00", to: "9999-99-99" }
  */
 export async function refreshFoods(db, foods, { from = ALWAYS.from, to = ALWAYS.to, limit = 50 } = {}) {
 	const lines = await db.all(
-		`SELECT e.id, e.day, e.text, u.snapshot, u.deviation, t.name AS template, ${READING} AS reading
+		`SELECT e.id, e.day, e.text, u.snapshot, u.deviation, coalesce(t.name, '') AS template, ${READING} AS reading
 		FROM entries e
 		LEFT JOIN template_uses u ON u.entry_id = e.id
 		LEFT JOIN templates t ON t.id = u.template_id
@@ -51,6 +51,7 @@ async function readLine(foods, line, search) {
 	const { body } = parseLineTime(line.text, line.day)
 	if (line.snapshot === null) return readFoods(foods, body, { search })
 	// The template's name stands for its items; read as words too it would count twice.
+	// A use can be here without its template (it never synced): no name to blank then.
 	const at = body.toLowerCase().indexOf(line.template.toLowerCase())
 	const rest =
 		at === -1 ? body : body.slice(0, at) + " ".repeat(line.template.length) + body.slice(at + line.template.length)

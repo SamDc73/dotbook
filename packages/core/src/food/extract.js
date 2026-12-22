@@ -34,6 +34,8 @@ const FILLER =
 	/^(?:had|have|having|ate|eat|eating|eaten|drank|drink|drinking|took|take|got|get|made|make|making|cook|cooked|cooking|finished|breakfast|brunch|lunch|dinner|supper|snack|snacks|snacked|dessert|meal|food|a|an|the|my|some|more|another|of|just|only|also|was|is|nice|good|great|quick|morning|evening|afternoon|late|early|homemade|leftover|leftovers|today|again|fun|ready|done|i|and)$/i
 
 const MAX_WORDS = 5
+// Nobody counts out more of anything: `race 4 191648` ends in some other number.
+const MAX_COUNT = 100
 // `lunch: huel, a banana and tea` lists foods; `lunch with sam` does not.
 const LISTED = new Set([null, "", ",", ":", "+", "&", "and", "plus", "then"])
 
@@ -101,7 +103,8 @@ function read(raw, offset) {
 	// Blanked, not cut, so every offset still points into the line.
 	const span = { start: 0, end: raw.length, text: energy ? blank(raw, energy.index, energy[0].length) : raw }
 	trim(span)
-	const amount = leadingAmount(span) ?? trailingAmount(span)
+	const written = leadingAmount(span) ?? trailingAmount(span)
+	const amount = written?.unit === null && written.qty > MAX_COUNT ? null : written
 	trim(span)
 	return {
 		at: offset + span.start,
