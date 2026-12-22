@@ -55,17 +55,23 @@ function Bars({ row, backs, width, height, pickedBack }) {
 	const live = ticks.map(inBar)
 	const path = barsPath({ halves, live, column, height, inset: INSET })
 	const tones = ticks.slice(1).map((tick) => (isKept(tick) ? dayTone(row.habit, row.ticks, tick) : null))
+	// Android's gradient takes stops only: a null among its children throws.
 	const enters = live[0] && live[1]
+	const fadeIn = enters
+		? [
+				[0, tones[0], 0],
+				[FADE / width, tones[0]],
+			]
+		: []
+	const stops = [...fadeIn, ...barStops(tones)]
 	const id = `bar-${row.habit.id}`
 
 	return (
 		<Svg width={width} height={height} style={LAYER.under}>
 			<Defs>
 				<LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={width} y2={0}>
-					{enters ? <Stop offset={0} stopColor={soft(tones[0])} stopOpacity={0} /> : null}
-					{enters ? <Stop offset={FADE / width} stopColor={soft(tones[0])} /> : null}
-					{barStops(tones).map(([at, tone]) => (
-						<Stop key={at} offset={at} stopColor={soft(tone)} />
+					{stops.map(([at, tone, opacity = 1]) => (
+						<Stop key={at} offset={at} stopColor={soft(tone)} stopOpacity={opacity} />
 					))}
 				</LinearGradient>
 				<ClipPath id={`${id}-clip`}>
