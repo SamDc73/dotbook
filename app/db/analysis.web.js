@@ -10,9 +10,6 @@ import { shiftDay } from "../lib/day"
 const MAX_CORRELATIONS = 10
 const MAX_COMPARISONS = 5
 
-// The measures a habit is compared against in "with vs without".
-const COMPARED = new Set(["sleep", "HRV", "steps", "screen time", "calories"])
-
 /** The axis: every day from `fromDay` to `toDay`, ascending. */
 export function days(fromDay, toDay) {
 	const axis = []
@@ -48,7 +45,7 @@ export function correlationRows(series) {
 export function comparisonRows(series) {
 	const rows = []
 	for (const flag of series.filter((one) => one.flag)) {
-		for (const measure of series.filter((one) => COMPARED.has(one.name))) {
+		for (const measure of series.filter((one) => one.compared)) {
 			const result = withVsWithout(flag.raw, measure.raw)
 			if (result) {
 				rows.push({ habit: flag.name, measure: measure.name, ...result })
@@ -71,9 +68,6 @@ export function format(kind, value) {
 	}
 	if (kind === "fraction") {
 		return `${Math.round(value * 100)}%`
-	}
-	if (kind === "percentValue") {
-		return `${rounded(value)}%`
 	}
 	return String(rounded(value))
 }

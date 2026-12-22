@@ -11,7 +11,7 @@ import { Text } from "../../components/ui/Text"
 const PLACES = [
 	{ href: "/templates", label: "Templates", hint: "One word that logs many lines", glyph: TemplatesGlyph },
 	{ href: "/trends", label: "Trends", hint: "Moved together, not caused", glyph: TrendsGlyph },
-	{ href: "/settings", label: "Settings", hint: "Server, screen time, ring, your data", glyph: SettingsGlyph },
+	{ href: "/settings", label: "Settings", hint: "Server, screen time, your data", glyph: SettingsGlyph },
 ]
 
 export default function More() {

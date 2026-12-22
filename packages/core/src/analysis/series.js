@@ -3,12 +3,11 @@
 // Every function takes `days` (YYYY-MM-DD, ascending — the axis) and rows the
 // caller already queried, and returns `{ days, values }` with `values[i]` for
 // `days[i]`. `null` means "no observation that day", never 0: a day with no
-// ring data and a day with zero steps are different facts, and the statistics
+// step count and a day with zero steps are different facts, and the statistics
 // in stats.js skip nulls while counting zeros.
 
 import { effectiveTick } from "../habits/ticks.js"
 import { fuzzyBest } from "../parse/fuzzy.js"
-import { localDay } from "../parse/natural.js"
 import { parseLineTime } from "../parse/time.js"
 
 /**
@@ -70,35 +69,6 @@ export function habitSeries(days, ticks, habitId) {
 	for (const [day, dayTicks] of byDay) {
 		const winner = effectiveTick(dayTicks)
 		if (winner) values.set(day, winner.value === "kept" ? 1 : 0)
-	}
-	return aligned(days, values)
-}
-
-/**
- * Minutes asleep per day. A night belongs to the morning it ends — the local
- * date of `end_ts` — so "how did I sleep" lines up with the day that follows.
- * Naps on the same day add to it.
- * @param {string[]} days
- * @param {{ end_ts: number, asleep_min: number|null }[]} sessions  sleep_sessions rows
- */
-export function sleepSeries(days, sessions) {
-	const totals = new Map()
-	for (const session of sessions) {
-		if (session.asleep_min !== null) add(totals, localDay(session.end_ts), session.asleep_min)
-	}
-	return aligned(days, totals)
-}
-
-/**
- * One column of a per-day table (daily_vitals, daily_activity), aligned.
- * @param {string[]} days
- * @param {Record<string, unknown>[]} rows  rows with a `day` column
- * @param {string} column  e.g. "avg_hrv", "steps"
- */
-export function dailySeries(days, rows, column) {
-	const values = new Map()
-	for (const row of rows) {
-		if (row[column] !== null && row[column] !== undefined) values.set(row.day, row[column])
 	}
 	return aligned(days, values)
 }

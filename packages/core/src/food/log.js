@@ -12,7 +12,7 @@ import { READING_VERSION } from "./version.js"
 import { foodKey } from "./words.js"
 
 // Lines no person wrote, and the record a closed todo leaves (`done: buy eggs`).
-const NOT_READ = "'import:ringconn', 'android:usagestats', 'ext:firefox', 'todo'"
+const NOT_READ = "'android:usagestats', 'ext:firefox', 'todo'"
 const READING = "? || '|' || e.text || coalesce(u.snapshot, '') || coalesce(u.deviation, '')"
 const ALWAYS = { from: "0000-00-00", to: "9999-99-99" }
 

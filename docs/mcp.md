@@ -3,7 +3,7 @@
 The server speaks the [Model Context Protocol](https://modelcontextprotocol.io),
 so an AI tool (Claude Code, Cursor, VS Code, Claude Desktop, anything that
 speaks MCP) can read the log and write to it: lines, plans, todos, habits,
-templates, recurring events, and the ring's and screen time's numbers.
+templates, recurring events, and measurements and screen time.
 
 Everything an AI tool writes goes the same road a device's write takes. It
 becomes sync messages, reaches the phone on its next sync, and is marked
@@ -124,7 +124,7 @@ Read (both tokens):
 
 | Tool | What |
 |---|---|
-| `get_day` | one day: lines in time order, open todos, recurring events not yet written, habit verdicts, calories and water, ring and screen time, plus `today`, `now` and the timezone. **Start here** |
+| `get_day` | one day: lines in time order, open todos, recurring events not yet written, habit verdicts, calories and water, measurements and screen time, plus `today`, `now` and the timezone. **Start here** |
 | `search_lines` | lines containing some text, newest first, over a day range |
 | `list_todos` | open (dated by date, then the queue), done, trashed, or all |
 | `list_habits` | each habit's verdict per day, `manual` or `llm` |
@@ -132,7 +132,7 @@ Read (both tokens):
 | `search_foods` | what a name could be in the USDA table, per 100 g |
 | `list_templates` | templates, the version in force today, every version |
 | `list_recurring` | recurring rules, each as the line its occurrences will read |
-| `get_passive_data` | sleep, vitals, steps, screen time over a range. Apps and sites kept apart (the double-count rule) |
+| `get_passive_data` | what devices measured (one value per metric, source and day) and screen time over a range. Apps and sites kept apart (the double-count rule) |
 
 Write (write token only):
 

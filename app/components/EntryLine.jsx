@@ -163,7 +163,7 @@ export const EntryLine = memo(function EntryLine({
 const NONE = []
 
 // Sources that write lines nobody typed. They read as the machine's voice.
-const PASSIVE = new Set(["import:ringconn", "android:usagestats", "ext:firefox"])
+const PASSIVE = new Set(["android:usagestats", "ext:firefox"])
 
 function bodyClass(isPlan, passive) {
 	if (passive) return "flex-1 text-tertiary"

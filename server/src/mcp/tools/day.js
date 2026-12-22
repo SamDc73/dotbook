@@ -4,14 +4,14 @@ import * as z from "zod/v4"
 import { entriesForDay } from "../../db/entries.js"
 import { foodOn } from "../../db/food.js"
 import { habits, verdicts } from "../../db/habits.js"
-import { dailyActivity, dailyVitals, screenTime, sleepSessions } from "../../db/passive.js"
+import { screenTime } from "../../db/passive.js"
 import { pendingOccurrences } from "../../db/recurrences.js"
 import { todosForDay } from "../../db/todos.js"
 import { isoLocal, today, zone } from "../../wallClock.js"
 import { OPTIONAL_DAY, READ_ONLY } from "../fields.js"
 import { line, reply, todo } from "../reply.js"
 import { foodDay } from "./food.js"
-import { measures, sleep } from "./passive.js"
+import { measured } from "./passive.js"
 
 export function registerDayTools(server, { db }) {
 	server.registerTool(
@@ -21,7 +21,7 @@ export function registerDayTools(server, { db }) {
 			description:
 				"Everything on one day: its lines in time order (`log` = happened, `plan` = intended, `timer`), " +
 				"the open todos it shows, recurring events not yet in the log, each habit's verdict, the calories and " +
-				"water its lines add up to, and the ring's and screen time's numbers. Start here for any question about a day, or before planning one.",
+				"water its lines add up to, and what devices measured, screen time included. Start here for any question about a day, or before planning one.",
 			inputSchema: z.object({ day: OPTIONAL_DAY }),
 			annotations: READ_ONLY,
 		},
@@ -51,9 +51,7 @@ export function registerDayTools(server, { db }) {
 					}
 				}),
 				food: foodDay(await foodOn(db, day, day)),
-				sleep: (await sleepSessions(db, day, day)).map(sleep),
-				vitals: (await dailyVitals(db, day, day)).map(measures)[0] ?? null,
-				activity: (await dailyActivity(db, day, day)).map(measures)[0] ?? null,
+				measurements: await measured(db, day, day),
 				screenTime: await screenTime(db, day, day),
 			})
 		}

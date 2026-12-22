@@ -7,39 +7,29 @@
 import {
 	browserTotal,
 	correlations,
-	dailySeries,
 	habitSeries,
 	lagScan,
 	movingAverage,
 	quantitySeries,
 	screenTimeSeries,
-	sleepSeries,
 	withVsWithout,
 } from "@dotbook/core/analysis"
 import { foodDays } from "@dotbook/core/food"
+import { measurementSeries } from "@dotbook/core/measurements"
 import { foodOn } from "../db/food.js"
-import { midnight, shiftDay, today } from "../wallClock.js"
+import { measurements } from "../db/measurements.js"
+import { shiftDay, today } from "../wallClock.js"
 
 const HABIT_WINDOW = 7
 const TOP_QUANTITIES = 5
 const MAX_CORRELATIONS = 10
 const MAX_COMPARISONS = 5
 
-// Vitals columns worth a line, and the name each goes by on screen.
-const VITALS = [
-	["avg_hrv", "HRV", "number"],
-	["avg_hr", "heart rate", "number"],
-	["avg_spo2", "SpO2", "percentValue"],
-]
-
-// What the log's foods add up to, each day.
+// What the log's foods add up to each day, and whether habits are compared against it.
 const FOOD = [
-	["kcal", "calories", "number"],
-	["waterMl", "water (ml)", "number"],
+	["kcal", "calories", true],
+	["waterMl", "water (ml)", false],
 ]
-
-// The measures a habit is compared against in "with vs without".
-const COMPARED = new Set(["sleep", "HRV", "steps", "screen time", "calories"])
 
 export function trends(app) {
 	app.get("/api/v1/trends", async (c) => {
@@ -84,9 +74,7 @@ export function days(fromDay, toDay) {
 
 /** Every row the series need, in one round of reads. */
 export async function windowRows(db, fromDay, toDay) {
-	const fromMs = midnight(fromDay)
-	const toMs = midnight(shiftDay(toDay, 1))
-	const [entries, items, habits, ticks, sleep, vitals, activity, rollups, foods] = await Promise.all([
+	const [entries, items, habits, ticks, measured, rollups, foods] = await Promise.all([
 		db.all("SELECT id, day, text FROM entries WHERE kind = 'log' AND deleted_at IS NULL AND day BETWEEN ? AND ?", [
 			fromDay,
 			toDay,
@@ -102,33 +90,21 @@ export async function windowRows(db, fromDay, toDay) {
 			"SELECT habit_id, day, value, by, created_at FROM habit_ticks WHERE deleted_at IS NULL AND day BETWEEN ? AND ?",
 			[fromDay, toDay]
 		),
-		db.all("SELECT end_ts, asleep_min FROM sleep_sessions WHERE end_ts >= ? AND end_ts < ?", [fromMs, toMs]),
-		db.all("SELECT * FROM daily_vitals WHERE day BETWEEN ? AND ?", [fromDay, toDay]),
-		db.all("SELECT * FROM daily_activity WHERE day BETWEEN ? AND ?", [fromDay, toDay]),
+		measurements(db, { from: fromDay, to: toDay }),
 		db.all("SELECT day, source, key, seconds FROM time_rollups WHERE day BETWEEN ? AND ?", [fromDay, toDay]),
 		foodOn(db, fromDay, toDay),
 	])
-	return { entries, items, habits, ticks, sleep, vitals, activity, rollups, foods }
+	return { entries, items, habits, ticks, measured, rollups, foods }
 }
 
 /**
  * Every series with at least one value in the window, as
  * `{ name, label, raw, bars, format, flag }`: `raw` feeds the statistics,
  * `bars` is what the sparkline draws (a habit's 7-day average), `flag` marks a
- * 0/1 series usable as a with-vs-without switch.
+ * 0/1 series usable as a with-vs-without switch, `compared` one held against them.
  */
 export function seriesFor(rows, axis) {
-	const {
-		entries = [],
-		items = [],
-		habits = [],
-		ticks = [],
-		sleep = [],
-		vitals = [],
-		activity = [],
-		rollups = [],
-		foods = [],
-	} = rows
+	const { entries = [], items = [], habits = [], ticks = [], measured = [], rollups = [], foods = [] } = rows
 	const series = []
 
 	for (const habit of habits) {
@@ -139,16 +115,15 @@ export function seriesFor(rows, axis) {
 			last === null ? habit.name : `${habit.name} · kept ${format("fraction", last)} of the last ${HABIT_WINDOW}`
 		series.push({ name: habit.name, label, raw, bars, format: "fraction", flag: true })
 	}
-	series.push({ name: "sleep", raw: sleepSeries(axis, sleep).values, format: "minutes" })
-	for (const [column, name, kind] of VITALS) {
-		series.push({ name, raw: dailySeries(axis, vitals, column).values, format: kind })
+	for (const one of measurementSeries(axis, measured)) {
+		series.push({ ...one, compared: true })
 	}
-	series.push({ name: "steps", raw: dailySeries(axis, activity, "steps").values, format: "number" })
 	const eaten = foodDays(foods)
-	for (const [key, name, kind] of FOOD) {
-		series.push({ name, raw: axis.map((day) => Math.round(eaten.get(day)?.[key] ?? 0) || null), format: kind })
+	for (const [key, name, compared] of FOOD) {
+		const raw = axis.map((day) => Math.round(eaten.get(day)?.[key] ?? 0) || null)
+		series.push({ name, raw, format: "number", compared })
 	}
-	series.push({ name: "screen time", raw: screenTotal(axis, rollups), format: "seconds" })
+	series.push({ name: "screen time", raw: screenTotal(axis, rollups), format: "seconds", compared: true })
 	for (const { name, unit } of topQuantities(items)) {
 		const label = unit === null ? name : `${name} (${unit})`
 		series.push({ name, label, raw: quantitySeries(axis, items, entries, name).values, format: "number" })
@@ -172,7 +147,7 @@ export function correlationRows(series) {
 export function comparisonRows(series) {
 	const rows = []
 	for (const flag of series.filter((one) => one.flag)) {
-		for (const measure of series.filter((one) => COMPARED.has(one.name))) {
+		for (const measure of series.filter((one) => one.compared)) {
 			const result = withVsWithout(flag.raw, measure.raw)
 			if (result) {
 				rows.push({ habit: flag.name, measure: measure.name, ...result })
@@ -195,9 +170,6 @@ export function format(kind, value) {
 	}
 	if (kind === "fraction") {
 		return `${Math.round(value * 100)}%`
-	}
-	if (kind === "percentValue") {
-		return `${rounded(value)}%`
 	}
 	return String(rounded(value))
 }

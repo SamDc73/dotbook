@@ -11,7 +11,7 @@ The conventions are `AGENTS.md`.
 
 | Path | What |
 |---|---|
-| `packages/core/` | logic shared by phone, web, and server: schema + migrations, line parsing, templates, recurrence, sync (CRDT), food, analysis, RingConn import |
+| `packages/core/` | logic shared by phone, web, and server: schema + migrations, line parsing, templates, recurrence, sync (CRDT), food, analysis, measurements |
 | `app/` | one Expo codebase — Android and web |
 | `server/` | Bun + Hono: sync relay, browser-time ingest, LLM habit classification |
 | `extension/` | Firefox extension (desktop + Android) reporting active time per site |
@@ -70,8 +70,13 @@ their versions, and recurring rules:
 
 Importing is additive and repeatable: a line, todo, habit, template version or rule
 that is already there is skipped, and everything added syncs like anything typed.
-A hand-written journal in the same shape imports too. Passive data (ring, screen
+A hand-written journal in the same shape imports too. Passive data (measurements, screen
 time), the links between rows and the foods you taught are not in the file.
+
+## Data from other devices
+
+A ring, a watch, a scale, a spreadsheet: post it to the server with a small schema
+saying which column is what, and it appears in Trends. See `docs/measurements.md`.
 
 ## Food
 

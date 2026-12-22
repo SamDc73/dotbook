@@ -57,15 +57,8 @@ export function userByName(db, name) {
  * @returns the new user `{ id, name, created_at }`; throws an AccountError when it cannot be made
  */
 export async function createUser(db, { name, password, minPassword = DEFAULT_MIN_PASSWORD }) {
-	if (typeof name !== "string" || !NAME.test(name)) {
-		throw new AccountError(400, "a username is 2–32 letters, digits, dots, dashes or underscores")
-	}
-	if (typeof password !== "string" || password.length < minPassword) {
-		throw new AccountError(400, `a password is at least ${minPassword} characters`)
-	}
-	if (await userByName(db, name)) {
-		throw new AccountError(409, "that username is taken")
-	}
+	mustBePassword(password, minPassword)
+	await mustBeFree(db, name)
 	const user = { id: uuidv7(), name, created_at: Date.now() }
 	await db.run("INSERT INTO users (id, name, password_hash, created_at) VALUES (?, ?, ?, ?)", [
 		user.id,
@@ -74,6 +67,33 @@ export async function createUser(db, { name, password, minPassword = DEFAULT_MIN
 		user.created_at,
 	])
 	return user
+}
+
+/** The account, its data and its logins stay; only what it is called changes. */
+export async function renameUser(db, id, name) {
+	await mustBeFree(db, name)
+	await db.run("UPDATE users SET name = ? WHERE id = ?", [name, id])
+}
+
+/** Devices already logged in stay logged in. */
+export async function setPassword(db, id, password, minPassword = DEFAULT_MIN_PASSWORD) {
+	mustBePassword(password, minPassword)
+	await db.run("UPDATE users SET password_hash = ? WHERE id = ?", [await passwords.hash(password), id])
+}
+
+async function mustBeFree(db, name) {
+	if (typeof name !== "string" || !NAME.test(name)) {
+		throw new AccountError(400, "a username is 2–32 letters, digits, dots, dashes or underscores")
+	}
+	if (await userByName(db, name)) {
+		throw new AccountError(409, "that username is taken")
+	}
+}
+
+function mustBePassword(password, minPassword) {
+	if (typeof password !== "string" || password.length < minPassword) {
+		throw new AccountError(400, `a password is at least ${minPassword} characters`)
+	}
 }
 
 /** The user when name and password match, else null — taking the same time either way. */

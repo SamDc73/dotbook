@@ -396,6 +396,30 @@ export const MIGRATIONS = [
 			)`,
 		],
 	},
+	{
+		// What other things recorded, whatever they are. See docs/measurements.md.
+		// It takes the place of the ring's three tables (version 7), which stay, unread.
+		version: 14,
+		statements: [
+			// One row per metric, source and moment, so sending a file twice adds
+			// nothing. `value` or `text`, never both. `daily`: how a day of many
+			// readings becomes one (avg | sum | min | max | last).
+			`CREATE TABLE measurements (
+				metric     TEXT    NOT NULL,
+				source     TEXT    NOT NULL,
+				ts         INTEGER NOT NULL,
+				day        TEXT    NOT NULL,
+				value      REAL,
+				text       TEXT,
+				unit       TEXT,
+				daily      TEXT    NOT NULL,
+				created_at INTEGER NOT NULL,
+				deleted_at INTEGER,
+				PRIMARY KEY (metric, source, ts)
+			)`,
+			"CREATE INDEX measurements_by_day ON measurements (day)",
+		],
+	},
 ]
 
 /** Migrations newer than the database's current `user_version`, oldest first. */

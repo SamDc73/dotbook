@@ -5,7 +5,7 @@ Instructions for AI agents and humans working in the Dotbook repository.
 ## What is Dotbook
 
 A self-hosted day-to-day life tracker: nootropics, habits, meals, mood, recurring
-events, food and water, and passive data (browser/app time, smart ring). It replaces a Logseq +
+events, food and water, and passive data (browser/app time, measurements from any device). It replaces a Logseq +
 markdown workflow, and its whole reason to exist is **log once, retype nothing**.
 
 Android-first, offline-first, privacy-first, self-hostable. The Android app works
@@ -183,7 +183,7 @@ Iron Gall Ledger) were built and dropped — do not revive them.
 | `success` | `#004746` | `#7be6e2` | habit kept, dose taken |
 | `error` | `#e1595b` | `#d24c50` | habit broken, destructive |
 | `warning` | `#905c00` | `#f2a635` | plan approaching, pending |
-| `tertiary` | `#676292` | `#b4b0e5` | passive data — ring, screen time, anything untyped |
+| `tertiary` | `#676292` | `#b4b0e5` | passive data — measurements, screen time, anything untyped |
 
 Neutrals are tinted toward hue 248 at chroma 0.006–0.016 — never pure grey.
 `docs/palette.html` is the living reference: specimens, contrast, and a live
@@ -386,6 +386,12 @@ A suggestion is always visible before it commits — never applied silently.
 - Every figure is an estimate, a day with nothing logged is a gap (not zero), and there is no goal:
   only "usually". Unknown foods are asked about on the Food screen, never guessed in the log
 
+### Measurements
+
+- **No device is built in.** `POST /api/v1/measurements` takes rows or a CSV with a schema
+  (`packages/core/src/measurements/`, `docs/measurements.md`). A new gadget is a new schema sent by
+  whoever has it — never a parser, a table or a screen here
+
 ### Sync
 
 - Server is a dumb relay: it stores opaque messages and passes them around. It must never need to *understand* a message to route it
@@ -439,7 +445,7 @@ A suggestion is always visible before it commits — never applied silently.
 
 ```
 packages/core/       shared logic — db schema + migrations, parse, templates,
-                     recurrence, sync (CRDT), habits, analysis, food, import (RingConn),
+                     recurrence, sync (CRDT), habits, analysis, food, measurements,
                      markdown (the export/import file)
 app/                 Expo universal — Android and web from one codebase
 app/app/             the routes: (tabs)/ holds index (Today), todos (and, at

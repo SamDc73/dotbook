@@ -3,6 +3,8 @@
 //
 //   bun src/cli.js user add sam                 asks for the password
 //   bun src/cli.js user list
+//   bun src/cli.js user rename sam samuel
+//   bun src/cli.js user password sam            asks for the new one
 //   bun src/cli.js token add sam --scope mcp:write --label "claude code"
 //   bun src/cli.js token list sam
 //   bun src/cli.js token revoke <id>
@@ -16,8 +18,10 @@ import {
 	createUser,
 	ensureAccountTables,
 	issueToken,
+	renameUser,
 	revokeToken,
 	SCOPES,
+	setPassword,
 	tokensOf,
 	userByName,
 	users,
@@ -48,6 +52,25 @@ user
 		for (const row of await users(accounts)) {
 			console.log(`${row.name}\t${row.id}\tsince ${new Date(row.created_at).toISOString().slice(0, 10)}`)
 		}
+	})
+
+user
+	.command("rename <name> <new>")
+	.description("call a user something else; their data and logins stay")
+	.action(async (name, renamed) => {
+		const owner = await mustFind(name)
+		await renameUser(accounts, owner.id, renamed)
+		console.log(`${owner.name} is now ${renamed}`)
+	})
+
+user
+	.command("password <name>")
+	.description("set a new password; devices stay logged in")
+	.option("-p, --password <password>", "the password; asked for when left out")
+	.action(async (name, options) => {
+		const owner = await mustFind(name)
+		await setPassword(accounts, owner.id, options.password ?? (await ask("new password: ")), CONFIG.minPassword)
+		console.log(`password set for ${owner.name}`)
 	})
 
 token

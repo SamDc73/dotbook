@@ -1,24 +1,4 @@
-// Passive data — what arrived without being typed: the ring's sleep, vitals and
-// activity, and screen time. Read only; the server takes these in through
-// sync and the browser-time endpoint, never through the MCP endpoint.
-
-import { midnight, shiftDay } from "../wallClock.js"
-
-/** Sleep sessions that ended (you woke) within `from`…`to`, oldest first. */
-export function sleepSessions(db, from, to) {
-	return db.all("SELECT * FROM sleep_sessions WHERE end_ts >= ? AND end_ts < ? ORDER BY end_ts", [
-		midnight(from),
-		midnight(shiftDay(to, 1)),
-	])
-}
-
-export function dailyVitals(db, from, to) {
-	return db.all("SELECT * FROM daily_vitals WHERE day BETWEEN ? AND ? ORDER BY day", [from, to])
-}
-
-export function dailyActivity(db, from, to) {
-	return db.all("SELECT * FROM daily_activity WHERE day BETWEEN ? AND ? ORDER BY day", [from, to])
-}
+// Screen time, which arrives through sync and the browser-time endpoint. Read only.
 
 /**
  * Seconds per key over the range, most first, summed across devices — apps

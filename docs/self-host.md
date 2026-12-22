@@ -110,6 +110,18 @@ It is printed once. The endpoint is `http://<host>/api/v1/mcp`, on the same
 origin as the rest of the API. Client setup and the tool list are in
 [`mcp.md`](mcp.md).
 
+## Users
+
+```sh
+docker compose exec server bun src/cli.js user add sam
+docker compose exec server bun src/cli.js user rename sam samuel   # data and logins stay
+docker compose exec server bun src/cli.js user password sam
+```
+
+## Sending data from other devices
+
+[`measurements.md`](measurements.md): any metric, from any script, with your own schema.
+
 ## Updating
 
 ```sh

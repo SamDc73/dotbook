@@ -52,44 +52,11 @@ export const SYNCED = {
 		keys: ["id"],
 		columns: ["reminder_id", "day", "answer", "answered_at", "key"],
 	},
-	// Ring observations. `voice_notes` is deliberately absent: its audio file
-	// lives on one device, so the row would point at nothing elsewhere.
-	sleep_sessions: {
-		keys: ["id"],
-		columns: [
-			"start_ts",
-			"end_ts",
-			"asleep_ts",
-			"wake_ts",
-			"ratio",
-			"asleep_min",
-			"awake_min",
-			"rem_min",
-			"light_min",
-			"deep_min",
-			"source",
-			"created_at",
-		],
-	},
-	daily_vitals: {
-		keys: ["day"],
-		columns: [
-			"avg_hr",
-			"min_hr",
-			"max_hr",
-			"avg_spo2",
-			"min_spo2",
-			"max_spo2",
-			"avg_hrv",
-			"min_hrv",
-			"max_hrv",
-			"source",
-			"created_at",
-		],
-	},
-	daily_activity: {
-		keys: ["day"],
-		columns: ["steps", "kcal", "source", "created_at"],
+	// `voice_notes` is deliberately absent: its audio file lives on one device, so
+	// the row would point at nothing elsewhere.
+	measurements: {
+		keys: ["metric", "source", "ts"],
+		columns: ["day", "value", "text", "unit", "daily", "created_at", "deleted_at"],
 	},
 	// Written by the server (browser time) and, later, the phone (app time).
 	time_rollups: {
