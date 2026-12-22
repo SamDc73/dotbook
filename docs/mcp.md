@@ -124,10 +124,12 @@ Read (both tokens):
 
 | Tool | What |
 |---|---|
-| `get_day` | one day: lines in time order, open todos, recurring events not yet written, habit verdicts, ring and screen time, plus `today`, `now` and the timezone. **Start here** |
+| `get_day` | one day: lines in time order, open todos, recurring events not yet written, habit verdicts, calories and water, ring and screen time, plus `today`, `now` and the timezone. **Start here** |
 | `search_lines` | lines containing some text, newest first, over a day range |
 | `list_todos` | open (dated by date, then the queue), done, trashed, or all |
 | `list_habits` | each habit's verdict per day, `manual` or `llm` |
+| `get_food` | what was eaten and drunk over a range: each food with its weight and calories, each day's totals, and what is usual |
+| `search_foods` | what a name could be in the USDA table, per 100 g |
 | `list_templates` | templates, the version in force today, every version |
 | `list_recurring` | recurring rules, each as the line its occurrences will read |
 | `get_passive_data` | sleep, vitals, steps, screen time over a range. Apps and sites kept apart (the double-count rule) |
@@ -137,17 +139,19 @@ Write (write token only):
 | Tool | What |
 |---|---|
 | `add_line` | a line as typed: `7:36 took nootstack`, `8:30 -> 10:00 deep work`. Untimed on today → stamped with now; a time still ahead → a plan |
-| `add_plan` | a plan block, whatever the clock (the app's `/plan`) |
+| `add_plan` | a plan block, whatever the clock |
 | `edit_line` | replace a line's text; time and kind are read again |
 | `confirm_plan` | "did it" — plan → log |
 | `delete_line` | soft delete |
-| `add_todo` | with the `/todo` grammar: `book dentist tmr`, `read tabs later`; or an explicit `due` |
-| `close_todo` | `done` or `trashed`; writes the `done: …` line, linked, as the app does |
+| `add_todo` | with the `/todo` grammar: `book dentist tmr`, `call mum fri 5pm`, `water plants every 3 days`, `read tabs later`; or an explicit `due` |
+| `close_todo` | `done` or `trashed`; writes the `done: …` line, linked, as the app does. A repeating todo, done, moves on to its next date |
 | `start_todo` | writes `started: …`, linked |
 | `set_todo_due` | a new date, or `later` for the queue |
 | `schedule_todo` | a plan line linked to the todo, with a reminder at its start; scheduling again replaces it |
 | `tick_habit` | the person's verdict: `kept`, `broken`, or `clear` |
-| `add_habit`, `remove_habit` | `do` or `avoid` |
+| `add_habit`, `remove_habit` | a habit is only its name: `meditate`, `no sugar` |
+| `teach_food` | what a name means from now on, in every line that says it: calories per 100 g, a serving's weight, or "not a food" |
+| `forget_food` | back to the USDA reading |
 | `create_template`, `add_template_version` | a new stack, or its next version from a day on |
 | `add_recurring`, `remove_recurring` | daily / weekly / monthly rules |
 

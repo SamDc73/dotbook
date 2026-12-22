@@ -1,4 +1,4 @@
-import { fuzzyFind, localDay, parseLineTime } from "@dotbook/core/parse"
+import { nextTodoDue } from "@dotbook/core/parse"
 import { uuidv7 } from "uuidv7"
 import { clock } from "../lib/format"
 import Storage from "../lib/kv"
@@ -6,33 +6,24 @@ import { addEntry } from "./entries"
 import { addReminder } from "./reminders"
 import { insertRow, updateRow } from "./sync"
 
-// Todos: not lines. `due_on` is written once by a person and never by a job —
-// carry-over is a view (see `openTodos`), so "how long have I been dodging this"
-// stays answerable from the original date. See V0.1 → feature 17.
-// Writes go through insertRow/updateRow (db/sync.js) so they sync.
+// Todos: not lines. Shaped like Todoist's tasks — text, a due date, a time, a
+// repeating `due_string` — so a list can move between the two. `due_on` is
+// written by a person and never by a job — carry-over is a view (see
+// `openTodos`), so "how long have I been dodging this" stays answerable from the
+// original date; a repeating todo moves on only when it is done. See V0.1 →
+// feature 17. Writes go through insertRow/updateRow (db/sync.js) so they sync.
 
 // Every open todo, with what the screen shows beside it:
 //   days_late      whole days past `due_on`, null for the queue and for the future
-//   planned_*      the newest live `plan` line linked to it — only when one exists
-//   spent_ms       time attributed through confirmed `timer` / `matched` links,
-//                  plus a `started` line to a `finished` line on the same day
+//   planned_*      the newest live `plan` line linked to it — its time, when it has one
 //   started_ts     when a "starting …" line last picked it up — "working on it"
+// By date, the timed ones of a day first by their time, the queue last.
 export function openTodos(db, today) {
 	return db.sql`SELECT t.*,
 			CASE WHEN t.due_on < ${today}
 				THEN CAST(julianday(${today}) - julianday(t.due_on) AS INTEGER)
 			END AS days_late,
 			p.day AS planned_day, p.ts_start AS planned_start, p.ts_end AS planned_end,
-			(SELECT coalesce(sum(e.ts_end - e.ts_start), 0)
-				FROM todo_links l JOIN entries e ON e.id = l.entry_id
-				WHERE l.todo_id = t.id AND l.origin IN ('timer', 'matched') AND l.confirmed_at IS NOT NULL
-					AND e.ts_start IS NOT NULL AND e.ts_end IS NOT NULL AND e.deleted_at IS NULL)
-			+ coalesce((SELECT f.ts_start - s.ts_start
-				FROM todo_links lf JOIN entries f ON f.id = lf.entry_id
-				JOIN todo_links ls ON ls.todo_id = lf.todo_id JOIN entries s ON s.id = ls.entry_id
-				WHERE lf.todo_id = t.id AND lf.origin = 'finished' AND ls.origin = 'started'
-					AND f.day = s.day AND f.ts_start > s.ts_start AND f.deleted_at IS NULL AND s.deleted_at IS NULL
-				ORDER BY f.ts_start DESC LIMIT 1), 0) AS spent_ms,
 			(SELECT max(s.ts_start) FROM todo_links ls JOIN entries s ON s.id = ls.entry_id
 				WHERE ls.todo_id = t.id AND ls.origin = 'started' AND s.deleted_at IS NULL) AS started_ts
 		FROM todos t
@@ -41,7 +32,7 @@ export function openTodos(db, today) {
 			WHERE l.todo_id = t.id AND l.origin = 'planned' AND e.deleted_at IS NULL
 			ORDER BY l.confirmed_at DESC LIMIT 1)
 		WHERE t.status = 'open' AND t.deleted_at IS NULL
-		ORDER BY t.due_on IS NULL, t.due_on, t.created_at`
+		ORDER BY t.due_on IS NULL, t.due_on, p.ts_start IS NULL, p.ts_start, t.created_at`
 }
 
 // Done and trashed, newest first. Trashed stays queryable on purpose: what you
@@ -51,21 +42,36 @@ export function closedTodos(db) {
 		ORDER BY closed_at DESC`
 }
 
-// `dueOn` null = the queue.
-export function addTodo(db, { text, dueOn }) {
-	return insertRow(db, "todos", {
+// What `parseTodo` (@dotbook/core/parse) read from a quick-add line. `dueOn`
+// null = the queue; `dueString` set = it repeats; `dueAt` set = it has a time,
+// which is a plan line linked to it (see scheduleTodo), so it rings.
+export async function addTodo(db, { text, dueOn, dueString = null, dueAt = null }) {
+	const todo = {
 		id: uuidv7(),
 		text: text.trim(),
 		due_on: dueOn,
+		due_string: dueString,
 		status: "open",
 		closed_at: null,
 		created_at: Date.now(),
 		deleted_at: null,
-	})
+	}
+	await insertRow(db, "todos", todo)
+	if (dueAt !== null) await scheduleTodo(db, todo, { day: dueOn, text: `${clock(dueAt)} ${todo.text}` })
 }
 
-// The ONE place `due_on` changes: pulling from the queue onto a day, or pushing
-// back. A person's decision, never a nightly job — history does not move.
+// An edit is the quick-add line typed again: text, date and repeat change
+// together, and the time moves the plan line — or takes it back when it is gone.
+export async function updateTodo(db, todo, { text, dueOn, dueString, dueAt }) {
+	const trimmed = text.trim()
+	await updateRow(db, "todos", { id: todo.id }, { text: trimmed, due_on: dueOn, due_string: dueString })
+	if (dueAt === (todo.planned_start ?? null) && trimmed === todo.text) return
+	if (dueAt === null) await retirePlans(db, todo.id)
+	else await scheduleTodo(db, todo, { day: dueOn, text: `${clock(dueAt)} ${trimmed}` })
+}
+
+// Pulling from the queue onto a day, or pushing back. A person's decision,
+// never a nightly job — history does not move.
 export function setDueOn(db, id, dueOn) {
 	return updateRow(db, "todos", { id }, { due_on: dueOn })
 }
@@ -74,14 +80,34 @@ export function setDueOn(db, id, dueOn) {
 // is written for it, marked `source: todo`. Returns that line's id, for undo.
 export async function closeTodo(db, todo, status, today) {
 	const now = Date.now()
-	await updateRow(db, "todos", { id: todo.id }, { status, closed_at: now })
-	if ((await activeTodoId()) === todo.id) await setActiveTodo(null)
+	await settle(db, todo, status, today, now)
 	return todoLine(db, today, `${status}: ${todo.text}`, now)
 }
 
-// Undo for closeTodo: open again, and the line it wrote taken back — it did not happen.
-export async function reopenTodo(db, todoId, lineId) {
-	await updateRow(db, "todos", { id: todoId }, { status: "open", closed_at: null })
+// Closed — or, when a repeating todo is done, moved on to its next date and
+// left open, as Todoist does; trashing a repeating todo ends it. `todo` needs
+// `due_on` and `due_string`.
+async function settle(db, todo, status, today, now) {
+	if (status === "done" && todo.due_string) {
+		const next = nextTodoDue(todo.due_string, todo.due_on ?? today, today)
+		await updateRow(db, "todos", { id: todo.id }, { due_on: next.dueOn })
+		if (next.dueAt !== null) {
+			await scheduleTodo(db, todo, { day: next.dueOn, text: `${clock(next.dueAt)} ${todo.text}` })
+		}
+	} else {
+		await updateRow(db, "todos", { id: todo.id }, { status, closed_at: now })
+	}
+	if ((await activeTodoId()) === todo.id) await setActiveTodo(null)
+}
+
+// Undo for closeTodo: the todo as it was — open, on its date (a repeat that
+// moved on comes back), at its time — and the line it wrote taken back: it
+// did not happen. `todo` is the row as it was before the close.
+export async function reopenTodo(db, todo, lineId) {
+	await updateRow(db, "todos", { id: todo.id }, { status: "open", closed_at: null, due_on: todo.due_on })
+	if (todo.due_string && todo.planned_start) {
+		await scheduleTodo(db, todo, { day: todo.due_on, text: `${clock(todo.planned_start)} ${todo.text}` })
+	}
 	await updateRow(db, "entries", { id: lineId }, { deleted_at: Date.now() })
 }
 
@@ -101,23 +127,20 @@ async function todoLine(db, day, body, now) {
 // start: the plan line gets a reminder, which its bell takes off. A todo with
 // only a day asks nothing of you.
 export async function scheduleTodo(db, todo, { day, text }) {
-	const previous = await db.sql`SELECT l.entry_id FROM todo_links l JOIN entries e ON e.id = l.entry_id
-		WHERE l.todo_id = ${todo.id} AND l.origin = 'planned' AND e.deleted_at IS NULL`
-	for (const { entry_id: entryId } of previous) {
-		await updateRow(db, "entries", { id: entryId }, { deleted_at: Date.now() })
-	}
+	await retirePlans(db, todo.id)
 	const id = await addEntry(db, { day, text })
 	await updateRow(db, "entries", { id }, { kind: "plan" })
 	await link(db, todo.id, id, "planned", Date.now())
 	await addReminder(db, { entryId: id })
 }
 
-// The lines that time spent is summed over, oldest first.
-export function linkedEntries(db, todoId) {
-	return db.sql`SELECT e.*, l.origin FROM todo_links l JOIN entries e ON e.id = l.entry_id
-		WHERE l.todo_id = ${todoId} AND l.origin IN ('timer', 'matched') AND l.confirmed_at IS NOT NULL
-			AND e.deleted_at IS NULL
-		ORDER BY e.ts_start`
+// The todo's live plan lines, soft-deleted: it no longer has that time.
+async function retirePlans(db, todoId) {
+	const previous = await db.sql`SELECT l.entry_id FROM todo_links l JOIN entries e ON e.id = l.entry_id
+		WHERE l.todo_id = ${todoId} AND l.origin = 'planned' AND e.deleted_at IS NULL`
+	for (const { entry_id: entryId } of previous) {
+		await updateRow(db, "entries", { id: entryId }, { deleted_at: Date.now() })
+	}
 }
 
 // ------------------------------------------------------------ time attaches itself
@@ -146,27 +169,6 @@ export async function linkTimerToActiveTodo(db, entryId, now) {
 	await link(db, todoId, entryId, "timer", now)
 }
 
-// Log ranges since the todo was written whose text fuzzy-matches it, best match
-// first. Proposed only — nothing here writes. A line already linked to this todo
-// (confirmed or refused) is never proposed again.
-export async function proposedLinks(db, todo) {
-	const since = localDay(todo.created_at)
-	const candidates = await db.sql`SELECT e.* FROM entries e
-		WHERE e.kind = 'log' AND e.deleted_at IS NULL AND e.day >= ${since}
-			AND e.ts_start IS NOT NULL AND e.ts_end IS NOT NULL
-			AND e.id NOT IN (SELECT entry_id FROM todo_links WHERE todo_id = ${todo.id})
-		ORDER BY e.ts_start DESC LIMIT 200`
-	const bodies = candidates.map((entry) => parseLineTime(entry.text, entry.day).body)
-	return fuzzyFind(todo.text, bodies).ranked.map((index) => candidates[index])
-}
-
-// Answering a proposal. `confirmed` = yes: the line's time counts from now on.
-// No: the link is kept with `confirmed_at` null, so it is a remembered "not
-// this" and the same line is never proposed again — the promotion prompt's rule.
-export function answerProposal(db, todoId, entryId, confirmed) {
-	return link(db, todoId, entryId, "matched", confirmed ? Date.now() : null)
-}
-
 // One link per (todo, entry); a second answer to the same line changes nothing.
 async function link(db, todoId, entryId, origin, confirmedAt) {
 	const exists = await db.sql`SELECT 1 FROM todo_links WHERE todo_id = ${todoId} AND entry_id = ${entryId}`.first()
@@ -176,9 +178,11 @@ async function link(db, todoId, entryId, origin, confirmedAt) {
 
 // ------------------------------------------------------------ said in so many words
 
-// Open todos as the intent matcher wants them: id and text, one query.
+// Open todos as the intent matcher wants them: id and text, and the date and
+// repeat a close needs — one query.
 export function openTodosBrief(db) {
-	return db.sql`SELECT id, text FROM todos WHERE status = 'open' AND deleted_at IS NULL ORDER BY created_at`
+	return db.sql`SELECT id, text, due_on, due_string FROM todos WHERE status = 'open' AND deleted_at IS NULL
+		ORDER BY created_at`
 }
 
 // Act on what a line said about a todo (todoIntent in @dotbook/core/parse).
@@ -197,6 +201,7 @@ export async function applyTodoIntent(db, intent, todos, { day, entryId = null }
 			id,
 			text: intent.rest,
 			due_on: day,
+			due_string: null,
 			status: "open",
 			closed_at: null,
 			created_at: now,
@@ -219,8 +224,7 @@ export async function applyTodoIntent(db, intent, todos, { day, entryId = null }
 	// done / trash: closed without a second line — the one that said it stands
 	// for the record, struck (see DoneLine), and carries the time.
 	const status = intent.action === "done" ? "done" : "trashed"
-	await updateRow(db, "todos", { id: todo.id }, { status, closed_at: now })
-	if ((await activeTodoId()) === todo.id) await setActiveTodo(null)
+	await settle(db, todo, status, day, now)
 	// `/todo … done` said it without a line of its own: write the record line.
 	const closeLine = entryId ?? (await todoLine(db, day, `${status}: ${todo.text}`, now))
 	await link(db, todo.id, closeLine, status === "done" ? "finished" : "trashed", now)

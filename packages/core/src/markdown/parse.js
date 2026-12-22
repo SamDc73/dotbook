@@ -5,7 +5,11 @@ import { TZDate } from "@date-fns/tz"
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const TODO = /^- \[( |x|-)\] (.*)$/
 const DATED = /^(.*) · (\d{4}-\d{2}-\d{2})$/
-const HABIT = /^- (.*) · (do|avoid)$/
+// A repeating todo ends with its phrase: `- [ ] water plants · 2026-11-02 · every 3 days`.
+const REPEATS = /^(.*) · (every .*|daily|weekly|monthly|yearly|annually)$/
+// `- name`, never a tick line that lost its indent. A file from before habits
+// were only a name ends `· do` or `· avoid`; that word is dropped.
+const HABIT = /^- (?!\d{4}-\d{2}-\d{2} · )(.*?)(?: · (?:do|avoid))?$/
 const TICK = /^ {2}- (\d{4}-\d{2}-\d{2}) · (kept|broken)$/
 const WALL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
 const STATUS = { " ": "open", x: "done", "-": "trashed" }
@@ -47,7 +51,7 @@ export function parseMarkdown(text) {
 			const head = line.match(HABIT)
 			const tick = line.match(TICK)
 			if (head) {
-				habit = { name: head[1], kind: head[2], ticks: [] }
+				habit = { name: head[1], ticks: [] }
 				data.habits.push(habit)
 			} else if (tick && habit) {
 				habit.ticks.push({ day: tick[1], value: tick[2] })
@@ -70,10 +74,18 @@ function parseTodo(line) {
 	const m = line.match(TODO)
 	if (!m) return null
 	const status = STATUS[m[1]]
-	const dated = m[2].match(DATED)
-	const text = dated ? dated[1] : m[2]
+	const repeats = m[2].match(REPEATS)
+	const rest = repeats ? repeats[1] : m[2]
+	const dated = rest.match(DATED)
+	const text = dated ? dated[1] : rest
 	const when = dated ? dated[2] : null
-	return { text, status, dueOn: status === "open" ? when : null, closedOn: status === "open" ? null : when }
+	return {
+		text,
+		status,
+		dueOn: status === "open" ? when : null,
+		dueString: repeats ? repeats[2] : null,
+		closedOn: status === "open" ? null : when,
+	}
 }
 
 // `name · label · YYYY-MM-DD`; the name may itself contain ` · `.

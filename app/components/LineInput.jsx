@@ -27,7 +27,8 @@ function parser(text) {
 			text
 		)
 	if (time) ranges.push({ type: "mention-here", start: 0, length: time[0].length })
-	const command = /^\/\w+/.exec(text)
+	// `/todo`, `/timer` — and `TODO`, the word that is /todo without the slash.
+	const command = /^(?:\/\w+|todo(?=[\s:]))/i.exec(text)
 	if (command) ranges.push({ type: "code", start: 0, length: command[0].length })
 	return ranges
 }

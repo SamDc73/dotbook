@@ -21,11 +21,13 @@ export async function exportMarkdown(db) {
 	const data = {
 		days: groupDays(await db.sql`SELECT day, text, kind FROM entries WHERE deleted_at IS NULL ORDER BY day, seq`),
 		todos: (
-			await db.sql`SELECT text, status, due_on, closed_at FROM todos WHERE deleted_at IS NULL ORDER BY created_at`
+			await db.sql`SELECT text, status, due_on, due_string, closed_at FROM todos WHERE deleted_at IS NULL
+				ORDER BY created_at`
 		).map((row) => ({
 			text: row.text,
 			status: row.status,
 			dueOn: row.due_on,
+			dueString: row.due_string,
 			closedOn: row.closed_at === null ? null : localDay(row.closed_at),
 		})),
 		habits: await habitsWithTicks(db),
@@ -56,12 +58,11 @@ function groupDays(rows) {
 }
 
 async function habitsWithTicks(db) {
-	const habits = await db.sql`SELECT id, name, kind FROM habits WHERE deleted_at IS NULL ORDER BY created_at`
+	const habits = await db.sql`SELECT id, name FROM habits WHERE deleted_at IS NULL ORDER BY created_at`
 	const ticks =
 		await db.sql`SELECT habit_id, day, value FROM habit_ticks WHERE by = 'manual' AND deleted_at IS NULL ORDER BY day`
 	return habits.map((habit) => ({
 		name: habit.name,
-		kind: habit.kind,
 		ticks: ticks.filter((t) => t.habit_id === habit.id).map((t) => ({ day: t.day, value: t.value })),
 	}))
 }
@@ -118,7 +119,7 @@ async function importTodos(db, todos, counts) {
 			continue
 		}
 		if (todo.status === "open") {
-			await addTodo(db, { text: todo.text, dueOn: todo.dueOn })
+			await addTodo(db, { text: todo.text, dueOn: todo.dueOn, dueString: todo.dueString })
 		} else {
 			// Closed on a day: noon of that day keeps it ordered among the others.
 			const closedAt = todo.closedOn ? new Date(`${todo.closedOn}T12:00`).getTime() : Date.now()
@@ -126,6 +127,7 @@ async function importTodos(db, todos, counts) {
 				id: uuidv7(),
 				text: todo.text,
 				due_on: null,
+				due_string: null,
 				status: todo.status,
 				closed_at: closedAt,
 				created_at: Date.now(),
@@ -146,7 +148,7 @@ async function importHabits(db, habits, counts) {
 		if (row) {
 			counts.skipped += 1
 		} else {
-			await addHabit(db, { name: habit.name, kind: habit.kind })
+			await addHabit(db, { name: habit.name })
 			row = await db.sql`SELECT id FROM habits WHERE name = ${habit.name} AND deleted_at IS NULL`.first()
 			counts.habits += 1
 		}

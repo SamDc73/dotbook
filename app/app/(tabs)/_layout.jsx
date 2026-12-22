@@ -6,7 +6,7 @@ import { useWide } from "../../lib/wide"
 
 // The sections are navigation, not a header row. One tab navigator; the bar is
 // ours (SectionBar): a left rail with labels past the wide breakpoint, a bottom
-// bar with four items on a phone. `tabBarPosition` tells the navigator which
+// bar with five items on a phone. `tabBarPosition` tells the navigator which
 // side to lay the bar on; everything else about it is drawn by SectionBar.
 export default function TabsLayout() {
 	const wide = useWide()
@@ -19,8 +19,8 @@ export default function TabsLayout() {
 			<Tabs.Screen name="index" options={{ title: "Today" }} />
 			<Tabs.Screen name="todos" options={{ title: "Todos" }} />
 			<Tabs.Screen name="habits" options={{ title: "Habits" }} />
+			<Tabs.Screen name="food" options={{ title: "Food" }} />
 			<Tabs.Screen name="templates" options={{ title: "Templates" }} />
-			<Tabs.Screen name="recurring" options={{ title: "Recurring" }} />
 			<Tabs.Screen name="trends" options={{ title: "Trends" }} />
 			<Tabs.Screen name="settings" options={{ title: "Settings" }} />
 			<Tabs.Screen name="more" options={{ title: "More" }} />

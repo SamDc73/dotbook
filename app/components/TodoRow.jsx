@@ -1,46 +1,45 @@
-import Play from "lucide-react-native/icons/play"
-import Square from "lucide-react-native/icons/square"
-import SquareCheck from "lucide-react-native/icons/square-check"
-import SquareDashed from "lucide-react-native/icons/square-dashed"
-import Trash from "lucide-react-native/icons/trash"
+import Circle from "lucide-react-native/icons/circle"
+import CircleCheck from "lucide-react-native/icons/circle-check"
+import CircleDashed from "lucide-react-native/icons/circle-dashed"
 import { memo, useState } from "react"
 import { Pressable, View } from "react-native"
-import { useDb } from "@/db/context"
-import { linkedEntries, proposedLinks } from "../db/todos"
-import { useLiveQuery } from "../db/use-live-query"
-import { clock, minutesLabel, range, weekday } from "../lib/format"
-import { TodoProposals } from "./TodoProposals"
-import { Badge } from "./ui/Badge"
+import { tap } from "../lib/haptics"
+import { asTyped, whenParts } from "../lib/todoWhen"
+import { TodoInput } from "./TodoInput"
 import { Icon } from "./ui/Icon"
 import { Text } from "./ui/Text"
 
-// One todo. Shape carries the state — filled box done, dashed box trashed — so
-// it survives with colour removed. A chip only appears when it has something to
-// say: late, scheduled, time spent, being worked on, or lines that look like it.
-// Unscheduled todos show nothing. Memoised: it sits in a list.
-export const TodoRow = memo(function TodoRow({
-	todo,
-	today,
-	active = false,
-	onClose,
-	onEdit,
-	onActivate,
-	editor = null,
-}) {
-	const db = useDb()
-	const [showLines, setShowLines] = useState(false)
-	const [showProposals, setShowProposals] = useState(false)
-	const open = todo.status === "open"
+// One todo on the Todos screen, and nothing it does not need: a ring, the
+// words, and one quiet line saying when — only when there is a when.
+//
+//   tap the ring    done. It checks and the words strike for a beat before the
+//                   row goes: the small finish is the reward (Amabile &
+//                   Kramer's progress principle), the undo bar what makes it
+//                   safe to be quick
+//   tap the words   edit — the todo typed out again, read again on Enter
+//   hold it         trash, with the same undo
+//   tap a #tag      show only that tag
+//
+// Shape carries the state — an empty ring open, a checked ring done, a dashed
+// ring trashed — so it survives with colour removed. Memoised: it sits in a
+// list, keyed by id and date, so a repeat that moves on is a fresh row.
+const FINISH_MS = 350
 
-	const lines = useLiveQuery(["todo-lines", todo.id], () => linkedEntries(db, todo.id), { enabled: showLines })
-	// Kept live so the count drops as proposals are answered; re-runs when the
-	// database changes or the todo's text does, not on every render.
-	const proposals = useLiveQuery(["todo-proposals", todo.id, todo.text], () => proposedLinks(db, todo), {
-		enabled: open,
-	})
+export const TodoRow = memo(function TodoRow({ todo, today, editing, onClose, onEdit, onSave, onCancel, onTag }) {
+	const [finishing, setFinishing] = useState(false)
+	const open = todo.status === "open" && !finishing
 
-	function done() {
-		onClose(todo, "done")
+	async function finish() {
+		setFinishing(true)
+		tap("done")
+		await new Promise((resolve) => setTimeout(resolve, FINISH_MS))
+		try {
+			await onClose(todo, "done")
+		} catch (error) {
+			// The write failed (on the web, the network): the todo is still open.
+			setFinishing(false)
+			throw error
+		}
 	}
 	function trash() {
 		onClose(todo, "trashed")
@@ -48,87 +47,86 @@ export const TodoRow = memo(function TodoRow({
 	function edit() {
 		onEdit(todo)
 	}
-	function toggleLines() {
-		setShowLines((shown) => !shown)
-	}
-	function toggleProposals() {
-		setShowProposals((shown) => !shown)
-	}
-	function activate() {
-		onActivate(todo)
+	function save(typed) {
+		onSave(todo, typed)
 	}
 
-	return (
-		<View>
-			<View className="flex-row items-start gap-sm py-xs">
-				<Pressable onPress={done} disabled={!open} accessibilityLabel="Done">
-					<Icon as={boxFor(todo.status)} className={open ? "text-on-surface-variant" : "text-success"} />
-				</Pressable>
-				<Pressable onPress={edit} disabled={!open} className="flex-1 gap-2xs">
-					<Text
-						variant="line"
-						className={todo.status === "trashed" ? "text-on-surface-variant line-through" : undefined}
-					>
-						{todo.text}
-					</Text>
-					{open ? (
-						<View className="flex-row flex-wrap gap-xs">
-							{todo.days_late > 0 ? <Badge variant="error">{lateLabel(todo.days_late)}</Badge> : null}
-							{todo.due_on > today ? <Badge variant="surface">{todo.due_on}</Badge> : null}
-							{todo.planned_start !== null ? <Badge variant="primary">{windowLabel(todo, today)}</Badge> : null}
-							{todo.spent_ms > 0 ? (
-								<Badge variant="surface" onPress={toggleLines}>
-									{minutesLabel(todo.spent_ms)}
-								</Badge>
-							) : null}
-							{active ? <Badge variant="primary">working on it</Badge> : null}
-							{proposals.length > 0 ? (
-								<Badge variant="tertiary" onPress={toggleProposals}>
-									{proposals.length} proposed
-								</Badge>
-							) : null}
-						</View>
-					) : null}
-				</Pressable>
-				{open ? (
-					<Pressable onPress={activate} accessibilityLabel={active ? "Stop working on it" : "Work on it"}>
-						<Icon as={Play} className={active ? "text-primary" : "text-on-surface-variant"} />
-					</Pressable>
-				) : null}
-				{open ? (
-					<Pressable onPress={trash} accessibilityLabel="Trash">
-						<Icon as={Trash} className="text-on-surface-variant" />
-					</Pressable>
-				) : null}
+	if (editing) {
+		return (
+			<View className="py-xs">
+				<TodoInput initial={asTyped(todo, today)} day={today} onSubmit={save} onCancel={onCancel} autoFocus />
 			</View>
-			{showProposals && proposals.length > 0 ? <TodoProposals todo={todo} proposals={proposals} /> : null}
-			{showLines
-				? lines.map((line) => (
-						<Text key={line.id} variant="data" className="px-xl py-2xs">
-							{line.text}
-						</Text>
-					))
-				: null}
-			{editor}
+		)
+	}
+
+	const { late, rest } = whenParts(todo, today)
+	return (
+		<View className="flex-row items-start gap-sm py-xs">
+			<Pressable
+				onPress={finish}
+				onLongPress={trash}
+				disabled={!open}
+				accessibilityRole="checkbox"
+				accessibilityState={{ checked: !open }}
+				accessibilityLabel={`Done: ${todo.text}`}
+			>
+				<Icon as={glyphOf(todo.status, finishing)} className={open ? "text-outline" : "text-success"} />
+			</Pressable>
+			<Pressable onPress={edit} onLongPress={trash} disabled={!open} className="flex-1 gap-3xs">
+				<Words text={todo.text} struck={!open} onTag={onTag} />
+				{late || rest ? (
+					<Text variant="data">
+						{late ? (
+							<Text variant="data" className="text-error">
+								{late}
+							</Text>
+						) : null}
+						{late && rest ? " · " : null}
+						{rest}
+					</Text>
+				) : null}
+			</Pressable>
 		</View>
 	)
 })
 
-function boxFor(status) {
-	if (status === "done") return SquareCheck
-	if (status === "trashed") return SquareDashed
-	return Square
+function glyphOf(status, finishing) {
+	if (finishing || status === "done") return CircleCheck
+	if (status === "trashed") return CircleDashed
+	return Circle
 }
 
-// `yesterday`, `3d late`
-function lateLabel(daysLate) {
-	if (daysLate === 1) return "yesterday"
-	return `${daysLate}d late`
+// The words, with each `#tag` (and `@tag`, as in the log) in primary and
+// pressable. A tag stays in the text it was typed in — it is not a field.
+function Words({ text, struck, onTag }) {
+	return (
+		<Text variant="line" className={struck ? "text-on-surface-variant line-through" : undefined}>
+			{segments(text).map((part) =>
+				part.tag ? (
+					<Text key={part.start} variant="line" className="text-primary" onPress={() => onTag(part.tag)}>
+						{part.text}
+					</Text>
+				) : (
+					part.text
+				)
+			)}
+		</Text>
+	)
 }
 
-// `Today 15:30 → 16:00`, `Thu 15:30 → 16:00`. Read live from the linked plan line.
-function windowLabel(todo, today) {
-	const when = todo.planned_day === today ? "Today" : weekday(todo.planned_day)
-	if (todo.planned_end === null) return `${when} ${clock(todo.planned_start)}`
-	return `${when} ${range(todo.planned_start, todo.planned_end)}`
+// The same rule as @dotbook/core/parse `extractTags`: after a space or at the start.
+const TAG = /(^|\s)([#@][\w-]+)/g
+
+/** `buy milk #errands` → plain text and tag pieces, each with where it starts. */
+function segments(text) {
+	const parts = []
+	let at = 0
+	for (const match of text.matchAll(TAG)) {
+		const start = match.index + match[1].length
+		if (start > at) parts.push({ start: at, text: text.slice(at, start) })
+		parts.push({ start, text: match[2], tag: match[2].slice(1).toLowerCase() })
+		at = start + match[2].length
+	}
+	if (at < text.length) parts.push({ start: at, text: text.slice(at) })
+	return parts
 }

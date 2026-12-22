@@ -57,7 +57,7 @@ function parseUse(row) {
 // `source` says where the line came from — `manual` when typed, `voice` when transcribed.
 // `stampedAt`: the moment the app wrote the time into `text` itself because the
 // line was typed without one. Null when the person typed it. Kept, not shown.
-// `kind` overrides the time rule — `/plan` says "this is a plan" whatever the clock.
+// `kind` overrides the time rule — an imported `- [ ]` line is a plan whatever the clock.
 export async function addEntry(db, { day, text, source = "manual", stampedAt = null, kind = null }) {
 	const now = Date.now()
 	const parsed = parseLineTime(text, day, now)

@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import Clock from "lucide-react-native/icons/clock"
 import List from "lucide-react-native/icons/list"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
@@ -16,6 +16,7 @@ import { LogList } from "../../components/LogList"
 import { TodoLine } from "../../components/TodoLine"
 import { Icon } from "../../components/ui/Icon"
 import { addEntry, confirmPlan, deleteEntry, entriesForDay, restoreEntry } from "../../db/entries"
+import { foodOn } from "../../db/food"
 import { materializeDay } from "../../db/recurrences"
 import { abandonTimer, restoreTimer, stopTimer } from "../../db/timers"
 import { closeTodo, mergeTodosIntoLog, reopenTodo, todosForDay } from "../../db/todos"
@@ -56,6 +57,8 @@ export default function Today() {
 	// today's finished ones stay, struck, and are gone from tomorrow's log.
 	const todos = useLiveQuery(["todos", "day", day, current], () => todosForDay(db, day, current))
 	const items = mergeTodosIntoLog(entries, todos)
+	const foods = useLiveQuery(["food", day, day], () => foodOn(db, day, day))
+	const foodsByEntry = useMemo(() => byEntry(foods), [foods])
 
 	// Moving between days: the headline's gestures and keys land here, and a
 	// day is materialised the moment it is looked at.
@@ -142,7 +145,7 @@ export default function Today() {
 		async (todo, status) => {
 			const lineId = await closeTodo(db, todo, status, today())
 			if (status === "done") tap("done")
-			offerUndo(status === "done" ? "Todo done" : "Todo trashed", () => reopenTodo(db, todo.id, lineId))
+			offerUndo(status === "done" ? "Todo done" : "Todo trashed", () => reopenTodo(db, todo, lineId))
 		},
 		[db]
 	)
@@ -152,6 +155,7 @@ export default function Today() {
 			return (
 				<EntryLine
 					entry={item}
+					foods={foodsByEntry.get(item.id)}
 					editing={item.id === editingId}
 					onEdit={edit}
 					onEdited={edited}
@@ -161,7 +165,7 @@ export default function Today() {
 				/>
 			)
 		},
-		[editingId, edit, edited, remove, confirm, stop, closeOne]
+		[foodsByEntry, editingId, edit, edited, remove, confirm, stop, closeOne]
 	)
 
 	return (
@@ -208,6 +212,15 @@ export default function Today() {
 // Picking today means following it, so it rolls over at midnight.
 function followToday(day) {
 	return day === today() ? null : day
+}
+
+// What nobody has named yet stays off the log: the Food screen asks about it.
+function byEntry(foods) {
+	const groups = new Map()
+	for (const food of foods.filter((item) => item.kcal !== null)) {
+		groups.set(food.entryId, [...(groups.get(food.entryId) ?? []), food])
+	}
+	return groups
 }
 
 // Todos and entries share the list; their ids come from different tables.

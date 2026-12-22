@@ -3,10 +3,9 @@ import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useWide } from "../lib/wide"
 import {
-	FocusGlyph,
+	FoodGlyph,
 	HabitGlyph,
 	MoreGlyph,
-	RecurringGlyph,
 	SettingsGlyph,
 	TemplatesGlyph,
 	TodayGlyph,
@@ -29,13 +28,12 @@ const PLACES = [
 	{ name: "index", href: "/", label: "Today", glyph: TodayGlyph },
 	{ name: "todos", href: "/todos", label: "Todos", glyph: TodoGlyph },
 	{ name: "habits", href: "/habits", label: "Habits", glyph: HabitGlyph },
-	{ name: "focus", href: "/focus", label: "Focus", glyph: FocusGlyph },
+	{ name: "food", href: "/food", label: "Food", glyph: FoodGlyph },
 	{ name: "templates", href: "/templates", label: "Templates", glyph: TemplatesGlyph },
-	{ name: "recurring", href: "/recurring", label: "Recurring", glyph: RecurringGlyph },
 	{ name: "trends", href: "/trends", label: "Trends", glyph: TrendsGlyph },
 	{ name: "settings", href: "/settings", label: "Settings", glyph: SettingsGlyph },
 ]
-const PHONE = ["index", "todos", "habits"]
+const PHONE = ["index", "todos", "habits", "food"]
 const MORE = { name: "more", href: "/more", label: "More", glyph: MoreGlyph }
 
 export function SectionBar({ state }) {

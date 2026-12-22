@@ -44,27 +44,21 @@ export const HabitGlyph = glyph("HabitGlyph", [
 	<Path key="tick" d="m8.5 12 2.5 2.5 4.5-5" />,
 ])
 
+// lucide's utensils, at the weight of the rest.
+export const FoodGlyph = glyph("FoodGlyph", [
+	<Path key="fork" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20" />,
+	<Path key="knife" d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />,
+])
+
 export const MoreGlyph = glyph("MoreGlyph", [
 	<Circle key="a" cx="6" cy="12" r="1.4" />,
 	<Circle key="b" cx="12" cy="12" r="1.4" />,
 	<Circle key="c" cx="18" cy="12" r="1.4" />,
 ])
 
-export const FocusGlyph = glyph("FocusGlyph", [
-	<Circle key="ring" cx="12" cy="12" r="8" />,
-	<Path key="ticks" d="M12 2v4M12 18v4M2 12h4M18 12h4" />,
-])
-
 export const TemplatesGlyph = glyph("TemplatesGlyph", [
 	<Path key="top" d="m12 3 9 5-9 5-9-5z" />,
 	<Path key="bottom" d="m3 13 9 5 9-5" />,
-])
-
-export const RecurringGlyph = glyph("RecurringGlyph", [
-	<Path key="a" d="M17 2l4 4-4 4" />,
-	<Path key="b" d="M3 11V9a4 4 0 0 1 4-4h14" />,
-	<Path key="c" d="M7 22l-4-4 4-4" />,
-	<Path key="d" d="M21 13v2a4 4 0 0 1-4 4H3" />,
 ])
 
 export const TrendsGlyph = glyph("TrendsGlyph", [

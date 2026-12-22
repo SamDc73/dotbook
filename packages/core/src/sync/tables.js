@@ -38,7 +38,7 @@ export const SYNCED = {
 	},
 	todos: {
 		keys: ["id"],
-		columns: ["text", "due_on", "status", "closed_at", "created_at", "deleted_at"],
+		columns: ["text", "due_on", "due_string", "status", "closed_at", "created_at", "deleted_at"],
 	},
 	todo_links: {
 		keys: ["todo_id", "entry_id"],
@@ -96,9 +96,27 @@ export const SYNCED = {
 		keys: ["day", "source", "device", "key"],
 		columns: ["seconds"],
 	},
+	// Taught foods sync; what was read out of each line (`entry_foods`) is a
+	// cache every device rebuilds, like `entry_items`.
+	foods: {
+		keys: ["id"],
+		columns: [
+			"name",
+			"label",
+			"kcal",
+			"protein",
+			"fat",
+			"carbs",
+			"serving_g",
+			"barcode",
+			"source",
+			"created_at",
+			"deleted_at",
+		],
+	},
 	habits: {
 		keys: ["id"],
-		columns: ["name", "kind", "created_at", "deleted_at"],
+		columns: ["name", "created_at", "deleted_at"],
 	},
 	habit_ticks: {
 		keys: ["id"],

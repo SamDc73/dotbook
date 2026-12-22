@@ -13,9 +13,9 @@ export async function habits(_db) {
 	return data.habits
 }
 
-// `kind`: `do` (a thing to keep doing) or `avoid` (a thing to keep not doing).
-export async function addHabit(_db, { name, kind }) {
-	const data = await api("/api/v1/habits", { method: "POST", body: { name, kind } })
+// A habit is its name and nothing else — the words say which way it goes.
+export async function addHabit(_db, { name }) {
+	const data = await api("/api/v1/habits", { method: "POST", body: { name } })
 	noteChange()
 	return data.habit
 }

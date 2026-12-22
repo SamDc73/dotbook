@@ -9,6 +9,8 @@ import { isSyncing, syncNow } from "./client"
 // round never schedules the next one. Always fire-and-forget: the UI never waits.
 
 const SETTLE_MS = 3000
+// Derived on each device and never sent, so writing them is nothing to sync.
+const DERIVED_TABLES = new Set(["entry_foods", "food_readings"])
 const MESSAGE_TABLES = new Set(["messages_crdt", "messages_clock"])
 
 export function useSync(db) {
@@ -20,7 +22,7 @@ export function useSync(db) {
 
 		let settle = null
 		const changes = addDatabaseChangeListener(({ tableName }) => {
-			if (isSyncing() || MESSAGE_TABLES.has(tableName)) return
+			if (isSyncing() || MESSAGE_TABLES.has(tableName) || DERIVED_TABLES.has(tableName)) return
 			clearTimeout(settle)
 			settle = setTimeout(() => syncNow(db), SETTLE_MS)
 		})

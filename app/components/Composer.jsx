@@ -1,4 +1,4 @@
-import { parseLineTime } from "@dotbook/core/parse"
+import { parseCommand, parseLineTime } from "@dotbook/core/parse"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { View } from "react-native"
@@ -60,7 +60,8 @@ export function Composer({ day, seam = false, onSubmit, onListOpen, inputRef }) 
 
 	const list = listFor(menuOpen, matches, timerListOpen, offered)
 	const index = list === null ? 0 : Math.min(highlight, list.length - 1)
-	const ghost = !text.startsWith("/") && parseLineTime(text, day, now).timeText === ""
+	// No ghost on a command (`/timer`, `TODO …`): it is not a line, it gets no time.
+	const ghost = !text.startsWith("/") && parseCommand(text) === null && parseLineTime(text, day, now).timeText === ""
 
 	function pickCommand(command) {
 		setText(`/${command.name} `)

@@ -12,6 +12,7 @@ import { validator } from "hono/validator"
 import { rateLimiter } from "hono-rate-limiter"
 import { classifyDay, classifyStatus, clearRuns, runPending } from "./ai/classify.js"
 import { days } from "./client/days.js"
+import { food } from "./client/food.js"
 import { habits } from "./client/habits.js"
 import { io } from "./client/io.js"
 import { lines } from "./client/lines.js"
@@ -186,7 +187,7 @@ export function createApp({
 	// database — the server is its database, behind the same device token a
 	// phone uses. Everything a screen can do, an AI tool can do over MCP too,
 	// the same server-side write either way.
-	for (const client of [days, habits, io, lines, recurrences, reminders, templates, timers, todos, trends]) {
+	for (const client of [days, food, habits, io, lines, recurrences, reminders, templates, timers, todos, trends]) {
 		client(app)
 	}
 

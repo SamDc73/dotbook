@@ -329,6 +329,73 @@ export const MIGRATIONS = [
 			"ALTER TABLE entries ADD COLUMN stamped_at INTEGER",
 		],
 	},
+	{
+		version: 12,
+		statements: [
+			// A todo that repeats keeps its phrase as typed — `every mon at 5pm`,
+			// Todoist's `due.string` — and is read again each time it is done. Null:
+			// it does not repeat.
+			"ALTER TABLE todos ADD COLUMN due_string TEXT",
+			// A habit is its name and nothing else: whether it is one to do or one to
+			// avoid is in the words ("no sugar"), as in uHabits. Old `kind` messages
+			// stay in messages_crdt; no column reads them.
+			"ALTER TABLE habits DROP COLUMN kind",
+		],
+	},
+	{
+		// Food: calories and water out of the lines. See V0.1 → feature 21.
+		version: 13,
+		statements: [
+			// What the person taught: a line that says `name` means this. One live row
+			// per name, the newest wins. Per 100 g; `serving_g` is one of it. `source`:
+			// usda | barcode | manual, or `none` — a word that is not food in this log.
+			`CREATE TABLE foods (
+				id         TEXT PRIMARY KEY,
+				name       TEXT    NOT NULL,
+				label      TEXT    NOT NULL,
+				kcal       REAL,
+				protein    REAL,
+				fat        REAL,
+				carbs      REAL,
+				serving_g  REAL,
+				barcode    TEXT,
+				source     TEXT    NOT NULL,
+				created_at INTEGER NOT NULL,
+				deleted_at INTEGER
+			)`,
+			"CREATE INDEX foods_by_name ON foods (name)",
+			// The foods read out of each line: a derived cache like entry_items, local
+			// to the device, rebuilt from the text. `at` is where the words stand in
+			// the line's body, null for a template's item. `unsure`: the line says it
+			// was eaten and the table does not know it. Per 100 g again, so a
+			// taught food replaces the numbers when the day is read, not here.
+			`CREATE TABLE entry_foods (
+				entry_id   TEXT    NOT NULL REFERENCES entries (id),
+				n          INTEGER NOT NULL,
+				at         INTEGER,
+				length     INTEGER,
+				name       TEXT    NOT NULL,
+				qty        REAL,
+				unit       TEXT,
+				typed_kcal REAL,
+				unsure     INTEGER NOT NULL,
+				label      TEXT,
+				grams      REAL,
+				kcal       REAL,
+				protein    REAL,
+				fat        REAL,
+				carbs      REAL,
+				PRIMARY KEY (entry_id, n)
+			)`,
+			// What was read, word for word, under which rules. A line whose text (or
+			// template, or rules) no longer matches is read again — nothing else has
+			// to remember to invalidate it.
+			`CREATE TABLE food_readings (
+				entry_id TEXT PRIMARY KEY REFERENCES entries (id),
+				reading  TEXT NOT NULL
+			)`,
+		],
+	},
 ]
 
 /** Migrations newer than the database's current `user_version`, oldest first. */

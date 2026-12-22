@@ -8,8 +8,7 @@ import { activeTodoId, addTodo, applyTodoIntent, openTodosBrief } from "./todos"
 // this file only turns a parsed line into writes.
 export const COMMANDS = [
 	{ name: "timer", hint: "minutes, or take the suggestion" },
-	{ name: "todo", hint: "add, or: starting / done / drop / later <task>" },
-	{ name: "plan", hint: "a block: 12:00 -> 12:30 Praxology" },
+	{ name: "todo", hint: "call mum fri 5pm · every mon · or: starting / done / drop / later <task>" },
 ]
 
 /**
@@ -19,7 +18,7 @@ export const COMMANDS = [
  * @param {string} day  the day being viewed, YYYY-MM-DD
  */
 export async function runCommand(db, day, line) {
-	const command = parseCommand(line, day)
+	const command = parseCommand(line)
 	if (!command) return lineAboutTodo(db, day, line)
 	if (command.rest === "") return false
 
@@ -32,16 +31,12 @@ export async function runCommand(db, day, line) {
 	if (command.name === "todo") {
 		return todoCommand(db, day, command.rest)
 	}
-	if (command.name === "plan") {
-		// The block is the line; the command word is not part of it.
-		await addEntry(db, { day, text: command.rest, kind: "plan" })
-		return true
-	}
 	return false
 }
 
-// `/todo …`: first what it says about an existing todo — starting, done, drop,
-// later, or a bare date on an open one — then, failing that, a new todo.
+// `/todo …` or `TODO …`: first what it says about an existing todo — starting,
+// done, drop, later, or a bare date on an open one — then, failing that, a new
+// todo, read the way the Todos screen reads one (date, time, `every …`).
 async function todoCommand(db, day, rest) {
 	const todos = await openTodosBrief(db)
 	const intent = todoIntent(rest, await texts(todos), { activeIndex: await activeIndex(todos), day, bareDates: true })
@@ -49,9 +44,9 @@ async function todoCommand(db, day, rest) {
 		await applyTodoIntent(db, intent, todos, { day })
 		return true
 	}
-	const { text, dueOn } = parseTodo(rest, { day })
-	if (text === "") return false
-	await addTodo(db, { text, dueOn })
+	const todo = parseTodo(rest, { day })
+	if (todo.text === "") return false
+	await addTodo(db, todo)
 	return true
 }
 

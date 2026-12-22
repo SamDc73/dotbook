@@ -1,10 +1,9 @@
 // The odds and ends of the web client's API: screen-time read, the two file
-// imports (RingConn CSV, the Markdown log), the Markdown export, and the focus
-// view's blocks. Led in by the bearer gate like every client route.
+// imports (RingConn CSV, the Markdown log) and the Markdown export. Led in by the
+// bearer gate like every client route.
 
 import { parseRingconnCsv, RINGCONN_UPSERT } from "@dotbook/core/import"
 import { uuidv7 } from "uuidv7"
-import { activeCountdown, upNext } from "../db/blocks.js"
 import { exportMarkdown, importMarkdown } from "../db/markdown.js"
 import { rollupsOn } from "../db/screenTime.js"
 import { publish, publishUpdate } from "../sync/publish.js"
@@ -59,16 +58,6 @@ export function io(app) {
 		const { markdown } = await c.req.json()
 		if (typeof markdown !== "string") return c.json({ error: "expected { markdown }" }, 400)
 		return c.json(await importMarkdown(c.get("db"), c.get("auth").user.id, markdown))
-	})
-
-	// What the focus view shows: the live countdown and the next plan block.
-	app.get("/api/v1/blocks", async (c) => {
-		const day = c.req.query("day")
-		if (!DAY.test(day)) return c.json({ error: "a day is YYYY-MM-DD" }, 400)
-		const now = Date.now()
-		const active = await activeCountdown(c.get("db"), now)
-		const next = await upNext(c.get("db"), now, day)
-		return c.json({ active, upNext: next })
 	})
 }
 

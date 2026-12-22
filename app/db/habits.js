@@ -10,9 +10,10 @@ export function habits(db) {
 	return db.sql`SELECT * FROM habits WHERE deleted_at IS NULL ORDER BY created_at`
 }
 
-// `kind`: `do` (a thing to keep doing) or `avoid` (a thing to keep not doing).
-export function addHabit(db, { name, kind }) {
-	return insertRow(db, "habits", { id: uuidv7(), name: name.trim(), kind, created_at: Date.now(), deleted_at: null })
+// A habit is its name and nothing else — "meditate", "no sugar": the words say
+// which way it goes, as in uHabits.
+export function addHabit(db, { name }) {
+	return insertRow(db, "habits", { id: uuidv7(), name: name.trim(), created_at: Date.now(), deleted_at: null })
 }
 
 // Soft: the ticks stay, so the history is still there if the habit comes back.

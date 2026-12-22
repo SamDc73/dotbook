@@ -9,6 +9,7 @@ import { createApp } from "./app.js"
 import { CONFIG } from "./config.js"
 import { ensureAccountTables, users } from "./db/accounts.js"
 import { openDatabase } from "./db/adapter.js"
+import { readAllFoods } from "./db/food.js"
 import { userDatabases } from "./db/perUser.js"
 
 const accounts = openDatabase(join(CONFIG.dataDir, "accounts.sqlite"))
@@ -40,3 +41,8 @@ if (classifier) {
 }
 
 Bun.serve({ fetch: app.fetch, port: CONFIG.port })
+
+// Every line whose foods were never read, or were read under older rules.
+for (const user of await users(accounts)) {
+	await readAllFoods(await databaseFor(user.id))
+}

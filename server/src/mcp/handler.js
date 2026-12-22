@@ -16,6 +16,7 @@ import packageJson from "../../package.json"
 import { MCP_INSTRUCTIONS } from "../ai/prompts.js"
 import { tokenOwner } from "../db/accounts.js"
 import { registerDayTools } from "./tools/day.js"
+import { registerFoodTools } from "./tools/food.js"
 import { registerHabitTools } from "./tools/habits.js"
 import { registerLogTools } from "./tools/log.js"
 import { registerPassiveTools } from "./tools/passive.js"
@@ -66,6 +67,7 @@ function buildServer({ db, groupId, canWrite }) {
 	registerLogTools(server, context)
 	registerTodoTools(server, context)
 	registerHabitTools(server, context)
+	registerFoodTools(server, context)
 	registerTemplateTools(server, context)
 	registerRecurringTools(server, context)
 	registerPassiveTools(server, context)

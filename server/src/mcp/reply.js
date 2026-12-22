@@ -34,6 +34,7 @@ export function todo(row) {
 		text: row.text,
 		status: row.status,
 		dueOn: row.due_on,
+		repeat: row.due_string ?? undefined,
 		daysLate: row.days_late ?? undefined,
 		planned: row.planned_start
 			? { day: row.planned_day, start: isoLocal(row.planned_start), end: isoLocal(row.planned_end) }

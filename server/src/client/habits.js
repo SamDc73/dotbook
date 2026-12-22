@@ -49,12 +49,12 @@ export function habits(app) {
 	})
 
 	app.post("/api/v1/habits", async (c) => {
-		const { name, kind } = await body(c)
-		if (typeof name !== "string" || name.trim() === "" || (kind !== "do" && kind !== "avoid")) {
-			return c.json({ error: "expected { name, kind: 'do' | 'avoid' }" }, 400)
+		const { name } = await body(c)
+		if (typeof name !== "string" || name.trim() === "") {
+			return c.json({ error: "expected { name }" }, 400)
 		}
 		const { db, groupId } = mine(c)
-		const habit = await addHabit(db, groupId, { name, kind })
+		const habit = await addHabit(db, groupId, { name })
 		return c.json({ habit }, 201)
 	})
 
@@ -136,16 +136,13 @@ function patchOf(bodyValue) {
 		if (!EDITABLE.includes(column) || value === undefined) {
 			continue
 		}
-		if (column === "kind" && value !== "do" && value !== "avoid") {
-			return { error: "kind is 'do' or 'avoid'" }
-		}
 		if (column === "name" && (typeof value !== "string" || value.trim() === "")) {
 			return { error: "name is a non-empty string" }
 		}
 		fields[column] = value
 	}
 	if (Object.keys(fields).length === 0) {
-		return { error: "expected { name?, kind? }" }
+		return { error: "expected { name }" }
 	}
 	return { fields }
 }

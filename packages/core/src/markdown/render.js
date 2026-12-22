@@ -27,13 +27,14 @@ export function renderMarkdown(data, exportedOn) {
 	out.push("## Todos")
 	for (const todo of data.todos) {
 		const when = todo.status === "open" ? todo.dueOn : todo.closedOn
-		out.push(`- ${CHECK[todo.status]} ${oneLine(todo.text)}${when ? ` · ${when}` : ""}`)
+		const repeat = todo.dueString ? ` · ${oneLine(todo.dueString)}` : ""
+		out.push(`- ${CHECK[todo.status]} ${oneLine(todo.text)}${when ? ` · ${when}` : ""}${repeat}`)
 	}
 	out.push("")
 
 	out.push("## Habits")
 	for (const habit of data.habits) {
-		out.push(`- ${oneLine(habit.name)} · ${habit.kind}`)
+		out.push(`- ${oneLine(habit.name)}`)
 		for (const tick of habit.ticks) {
 			out.push(`  - ${tick.day} · ${tick.value}`)
 		}

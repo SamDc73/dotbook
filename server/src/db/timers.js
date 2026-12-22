@@ -66,10 +66,7 @@ export async function restoreTimer(db, groupId, id) {
 	return timer
 }
 
-/**
- * The running timer, or null: started, not yet over, not abandoned. The same
- * SELECT app/db/blocks.js `activeCountdown` uses.
- */
+/** The running timer, or null: started, not yet over, not abandoned. */
 export function activeTimer(db, now = Date.now()) {
 	return db.get(
 		`SELECT * FROM entries WHERE kind = 'timer' AND ts_start <= ? AND ts_end > ? AND deleted_at IS NULL

@@ -12,13 +12,10 @@ import kv from "../lib/kv"
 // the native sibling writes them in this layer, so nothing is written twice.
 
 // Every open todo, with what the screen shows beside it: days_late, planned_*,
-// spent_ms, started_ts — the server computes them with its own clock, so the
-// `today` the native signature carries is accepted and ignored.
+// started_ts — the server computes them with its own clock, so the `today` the
+// native signature carries is accepted and ignored.
 export async function openTodos(_db, _today) {
-	const active = await activeTodoId()
-	const query = new URLSearchParams({ status: "open" })
-	if (active !== null) query.set("active", active)
-	const data = await api(`/api/v1/todos?${query}`)
+	const data = await api("/api/v1/todos?status=open")
 	return data.todos
 }
 
@@ -28,21 +25,30 @@ export async function closedTodos(_db) {
 	return data.todos
 }
 
-// `dueOn` null = the queue.
-export async function addTodo(_db, { text, dueOn }) {
-	const data = await api("/api/v1/todos", { method: "POST", body: { text, dueOn } })
+// What `parseTodo` read from a quick-add line. `dueOn` null = the queue;
+// `dueString` set = it repeats; `dueAt` set = it has a time — the server writes
+// the plan line that rings for it.
+export async function addTodo(_db, { text, dueOn, dueString = null, dueAt = null }) {
+	const data = await api("/api/v1/todos", { method: "POST", body: { text, dueOn, dueString, dueAt } })
 	noteChange()
 	return data.todo
 }
 
-// The ONE place `due_on` changes: pulling from the queue onto a day, or pushing back.
+// An edit is the quick-add line typed again: text, date, repeat and time together.
+export async function updateTodo(_db, todo, { text, dueOn, dueString, dueAt }) {
+	await api(`/api/v1/todos/${todo.id}`, { method: "PATCH", body: { text, dueOn, dueString, dueAt } })
+	noteChange()
+}
+
+// Pulling from the queue onto a day, or pushing back.
 export async function setDueOn(_db, id, dueOn) {
 	await api(`/api/v1/todos/${id}/due`, { method: "POST", body: { dueOn } })
 	noteChange()
 }
 
-// Done or trashed. The day still reads as a true record: the server writes an
-// ordinary log line for it, marked `source: todo`. Returns that line's id, for undo.
+// Done or trashed — a repeating todo that is done moves on to its next date
+// instead. The day still reads as a true record: the server writes an ordinary
+// log line for it, marked `source: todo`. Returns that line's id, for undo.
 export async function closeTodo(_db, todo, status, _today) {
 	const data = await api(`/api/v1/todos/${todo.id}/close`, { method: "POST", body: { status } })
 	if ((await activeTodoId()) === todo.id) await setActiveTodo(null)
@@ -50,11 +56,14 @@ export async function closeTodo(_db, todo, status, _today) {
 	return data.lineId
 }
 
-// Undo for closeTodo: open again, and the line it wrote taken back — it did not happen.
-export async function reopenTodo(_db, todoId, lineId) {
+// Undo for closeTodo: the todo as it was, and the line it wrote taken back —
+// it did not happen. `todo` is the row before the close: its date and time go
+// along, so a repeat that moved on comes back.
+export async function reopenTodo(_db, todo, lineId) {
 	// The server reopens the todo and takes the closing line back (a soft
 	// delete) in one call — the line id says which line that is.
-	await api(`/api/v1/todos/${todoId}/reopen`, { method: "POST", body: { lineId } })
+	const body = { lineId, dueOn: todo.due_on, dueAt: todo.planned_start ?? null }
+	await api(`/api/v1/todos/${todo.id}/reopen`, { method: "POST", body })
 	noteChange()
 }
 
@@ -64,12 +73,6 @@ export async function reopenTodo(_db, todoId, lineId) {
 export async function scheduleTodo(_db, todo, { day, text }) {
 	await api(`/api/v1/todos/${todo.id}/schedule`, { method: "POST", body: { text, day } })
 	noteChange()
-}
-
-// The lines that time spent is summed over, oldest first.
-export async function linkedEntries(_db, todoId) {
-	const data = await api(`/api/v1/todos/${todoId}/links`)
-	return data.entries
 }
 
 // ------------------------------------------------------------ time attaches itself
@@ -95,26 +98,13 @@ export function linkTimerToActiveTodo(_db, _entryId, _now) {
 	return Promise.resolve()
 }
 
-// Log ranges whose text fuzzy-matches the todo, best match first — proposed
-// only, nothing here writes.
-export async function proposedLinks(_db, todo) {
-	const data = await api(`/api/v1/todos/${todo.id}/proposals`)
-	return data.proposals
-}
-
-// Answering a proposal. `confirmed` = yes: the line's time counts from now on.
-// No: a remembered "not this" — the same line is never proposed again.
-export async function answerProposal(_db, todoId, entryId, confirmed) {
-	await api(`/api/v1/todos/${todoId}/proposals/${entryId}`, { method: "POST", body: { accept: confirmed } })
-	noteChange()
-}
-
 // ------------------------------------------------------------ said in so many words
 
-// Open todos as the intent matcher wants them: id and text.
+// Open todos as the intent matcher wants them: id and text, and the date and
+// repeat a close needs.
 export async function openTodosBrief(db) {
 	const todos = await openTodos(db)
-	return todos.map((todo) => ({ id: todo.id, text: todo.text }))
+	return todos.map((todo) => ({ id: todo.id, text: todo.text, due_on: todo.due_on, due_string: todo.due_string }))
 }
 
 // Act on what a line said about a todo (todoIntent in @dotbook/core/parse).

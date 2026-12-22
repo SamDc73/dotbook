@@ -1,4 +1,4 @@
-import { format, isToday, parseISO } from "date-fns"
+import { differenceInCalendarDays, format, isToday, parseISO } from "date-fns"
 
 // Every human-readable time and duration in the app, through date-fns, so a
 // clock reads the same on every screen. Days are "YYYY-MM-DD" strings; instants
@@ -33,11 +33,6 @@ export function range(tsStart, tsEnd) {
 	return `${start} → ${end}`
 }
 
-/** `Tue 9 Sep` */
-export function dateLabel(ts) {
-	return format(ts, "EEE d MMM")
-}
-
 /** `Today`, else `Tue 9 Sep`. */
 export function dayLabel(day) {
 	const date = parseISO(day)
@@ -47,6 +42,22 @@ export function dayLabel(day) {
 /** `Thu` */
 export function weekday(day) {
 	return format(parseISO(day), "EEE")
+}
+
+/**
+ * A day the way it is typed into a todo, so opening one to edit it shows a line
+ * that reads back to the same day: `today`, `tomorrow`, `fri` within the week,
+ * `nov 12` within the year, `oct 28 2026` before today (forward-reading would
+ * put a bare past date in next year).
+ */
+export function typedDay(day, today) {
+	const date = parseISO(day)
+	const ahead = differenceInCalendarDays(date, parseISO(today))
+	if (ahead === 0) return "today"
+	if (ahead === 1) return "tomorrow"
+	if (ahead > 1 && ahead < 7) return format(date, "EEE").toLowerCase()
+	if (ahead >= 7 && ahead < 300) return format(date, "MMM d").toLowerCase()
+	return format(date, "MMM d yyyy").toLowerCase()
 }
 
 /** `1h 12m`, `45m` */
@@ -69,4 +80,34 @@ export function countdown(ms) {
 
 function pad(n) {
 	return String(n).padStart(2, "0")
+}
+
+/** `1,420` — estimates, so whole numbers. */
+export function whole(value) {
+	return Math.round(value).toLocaleString("en-US")
+}
+
+/** `305 kcal` */
+export function kcal(value) {
+	return `${whole(value)} kcal`
+}
+
+/** `55 g`; nothing for a weight nobody knows. */
+export function grams(value) {
+	return value === null ? null : `${whole(value)} g`
+}
+
+/** `P 21 · F 18 · C 40`, in grams; nothing when no part is known. */
+export function macros({ protein, fat, carbs }) {
+	const parts = [
+		["P", protein],
+		["F", fat],
+		["C", carbs],
+	].filter(([, value]) => value !== null && value !== undefined)
+	return parts.map(([name, value]) => `${name} ${whole(value)}`).join(" · ")
+}
+
+/** `1.5 l`, `500 ml` */
+export function litres(ml) {
+	return ml >= 1000 ? `${Number((ml / 1000).toFixed(2))} l` : `${whole(ml)} ml`
 }

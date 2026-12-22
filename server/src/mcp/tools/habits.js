@@ -12,7 +12,7 @@ export function registerHabitTools(server, { db, groupId, canWrite }) {
 		{
 			title: "List habits",
 			description:
-				"Every habit (`do`: keep doing it, `avoid`: keep not doing it) with its verdict per day: `kept` or " +
+				"Every habit — just a name, which says which way it goes (`meditate`, `no sugar`) — with its verdict per day: `kept` or " +
 				"`broken`, `by` the person (`manual`) or proposed by the classifier (`llm`, with its reasoning). " +
 				"A person's verdict always wins. Days with no verdict are left out — absent is unknown, not broken.",
 			inputSchema: z.object({ from: FROM, to: TO }),
@@ -27,7 +27,6 @@ export function registerHabitTools(server, { db, groupId, canWrite }) {
 				habits: rows.map((habit) => ({
 					id: habit.id,
 					name: habit.name,
-					kind: habit.kind,
 					days: [...(all.get(habit.id) ?? new Map())]
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([day, tick]) => ({ day, value: tick.value, by: tick.by, reasoning: tick.reasoning ?? undefined })),
@@ -62,13 +61,15 @@ export function registerHabitTools(server, { db, groupId, canWrite }) {
 		"add_habit",
 		{
 			title: "Add a habit",
-			description: "Track a new habit. `do`: something to keep doing (meditate); `avoid`: something to keep not doing.",
-			inputSchema: z.object({ name: z.string().min(1), kind: z.enum(["do", "avoid"]) }),
+			description:
+				"Track a new habit, a yes/no each day. The name is all it has, so let it say which way it goes: " +
+				"`meditate` to keep doing, `no sugar` to keep not doing.",
+			inputSchema: z.object({ name: z.string().min(1) }),
 			annotations: WRITES,
 		},
-		async ({ name, kind }) => {
-			const habit = await addHabit(db, groupId, { name, kind })
-			return reply({ id: habit.id, name: habit.name, kind: habit.kind })
+		async ({ name }) => {
+			const habit = await addHabit(db, groupId, { name })
+			return reply({ id: habit.id, name: habit.name })
 		}
 	)
 

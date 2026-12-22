@@ -1,17 +1,15 @@
 import { useRouter } from "expo-router"
 import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { FocusGlyph, RecurringGlyph, SettingsGlyph, TemplatesGlyph, TrendsGlyph } from "../../components/icons/Glyphs"
+import { SettingsGlyph, TemplatesGlyph, TrendsGlyph } from "../../components/icons/Glyphs"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { Icon } from "../../components/ui/Icon"
 import { Text } from "../../components/ui/Text"
 
-// The phone's fourth tab: the places that did not fit in the bar. On wide
+// The phone's last tab: the places that did not fit in the bar. On wide
 // screens the rail lists all of them and this screen is never shown.
 const PLACES = [
-	{ href: "/focus", label: "Focus", hint: "one block, one line", glyph: FocusGlyph },
 	{ href: "/templates", label: "Templates", hint: "nootstack v1.3 and friends", glyph: TemplatesGlyph },
-	{ href: "/recurring", label: "Recurring", hint: "rules that write their own lines", glyph: RecurringGlyph },
 	{ href: "/trends", label: "Trends", hint: "moved together, not caused", glyph: TrendsGlyph },
 	{ href: "/settings", label: "Settings", hint: "server, screen time, ring", glyph: SettingsGlyph },
 ]

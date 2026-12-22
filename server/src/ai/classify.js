@@ -131,7 +131,7 @@ export async function classifyStatus(db, classifier) {
 }
 
 async function activeHabits(db) {
-	return db.all("SELECT id, name, kind FROM habits WHERE deleted_at IS NULL ORDER BY name")
+	return db.all("SELECT id, name FROM habits WHERE deleted_at IS NULL ORDER BY name")
 }
 
 /** Soft-delete the model's earlier ticks for this habit and day. Manual ticks are never touched. */

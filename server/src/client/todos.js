@@ -2,23 +2,19 @@
 // after the bearer gate, so `auth` and `db` are set; `groupId` is the user's id.
 //
 // The work is server/src/db/todos.js, the same functions the MCP tools use, so a
-// todo closed here writes the same record line the app writes. The "active todo"
-// a timer attaches to is a device's own setting in the app (kv-store); on the
-// server it is a query parameter, because a browser tab is not a device.
+// todo closed here writes the same record line the app writes.
 
 import { parseTodo } from "@dotbook/core/parse"
 import {
 	addTodo,
-	answerProposal,
 	closedTodos,
 	closeTodo,
-	linkedEntries,
 	openTodos,
-	proposedLinks,
 	reopenTodo,
 	scheduleTodo,
 	setDueOn,
 	startTodo,
+	updateTodo,
 } from "../db/todos.js"
 import { today } from "../wallClock.js"
 
@@ -29,30 +25,42 @@ const CLOSED = { closed: ["done", "trashed"], done: ["done"], trashed: ["trashed
 
 export function todos(app) {
 	// `status=open` (the default) gives the open list; `closed` both closed kinds;
-	// `done` or `trashed` one. `active` is the todo being worked on, if any.
+	// `done` or `trashed` one.
 	app.get("/api/v1/todos", async (c) => {
 		const status = c.req.query("status") ?? "open"
-		const active = c.req.query("active") || null
 		const db = c.get("db")
 		const rows = status === "open" ? await openTodos(db, today()) : await closedTodos(db, CLOSED[status] ?? [])
-		return c.json({ todos: rows, active })
+		return c.json({ todos: rows })
 	})
 
-	// A new todo, parsed the way `/todo` parses one: a trailing date phrase sets
-	// the day (`book dentist tmr`, `read tabs later` for the queue), else today.
+	// A new todo: what the browser's `parseTodo` already read from the line, or —
+	// with no `dueOn` — the text alone, parsed here the way `/todo` parses one
+	// (`book dentist tmr`, `water plants every 3 days`, `read tabs later`).
 	app.post(
 		"/api/v1/todos",
 		handled(async (c) => {
-			const { text, dueOn } = await body(c)
-			if (typeof text !== "string" || text.trim() === "") {
-				return c.json({ error: "expected { text, dueOn? }" }, 400)
+			const { text, dueOn, dueString = null, dueAt = null } = await body(c)
+			const error = quickAddError({ text, dueOn, dueString, dueAt })
+			if (error) {
+				return c.json({ error }, 400)
 			}
-			if (dueOn !== undefined && dueOn !== null && !DAY.test(dueOn)) {
-				return c.json({ error: "dueOn is YYYY-MM-DD, or null for the queue" }, 400)
-			}
-			const parsed = dueOn === undefined ? parseTodo(text, { day: today() }) : { text, dueOn }
+			const parsed = dueOn === undefined ? parseTodo(text, { day: today() }) : { text, dueOn, dueString, dueAt }
 			const todo = await addTodo(c.get("db"), c.get("auth").user.id, parsed)
 			return c.json({ todo }, 201)
+		})
+	)
+
+	// An edit: the quick-add line typed again, as the browser's `parseTodo` read it.
+	app.patch(
+		"/api/v1/todos/:id",
+		handled(async (c) => {
+			const { text, dueOn = null, dueString = null, dueAt = null } = await body(c)
+			const error = quickAddError({ text, dueOn, dueString, dueAt })
+			if (error) {
+				return c.json({ error }, 400)
+			}
+			await updateTodo(c.get("db"), c.get("auth").user.id, c.req.param("id"), { text, dueOn, dueString, dueAt })
+			return c.body(null, 204)
 		})
 	)
 
@@ -74,11 +82,20 @@ export function todos(app) {
 
 	// Undo for a close: open again, and its record line taken back. `lineId` is
 	// the line a close returned; without it the newest closing link is used.
+	// `dueOn` / `dueAt`: the date and time it had before — a repeat that moved
+	// on comes back to them.
 	app.post(
 		"/api/v1/todos/:id/reopen",
 		handled(async (c) => {
-			const { lineId } = await body(c)
-			await reopenTodo(c.get("db"), c.get("auth").user.id, c.req.param("id"), lineId ?? null)
+			const { lineId, dueOn, dueAt } = await body(c)
+			if (dueOn !== undefined && dueOn !== null && !DAY.test(dueOn)) {
+				return c.json({ error: "dueOn is YYYY-MM-DD, or null for the queue" }, 400)
+			}
+			if (dueAt !== undefined && dueAt !== null && !Number.isInteger(dueAt)) {
+				return c.json({ error: "dueAt is epoch milliseconds, or null" }, 400)
+			}
+			const userId = c.get("auth").user.id
+			await reopenTodo(c.get("db"), userId, c.req.param("id"), lineId ?? null, Date.now(), { dueOn, dueAt })
 			return c.body(null, 204)
 		})
 	)
@@ -120,42 +137,27 @@ export function todos(app) {
 			return c.body(null, 204)
 		})
 	)
-
-	// The lines time spent on this todo is summed over.
-	app.get(
-		"/api/v1/todos/:id/links",
-		handled(async (c) => c.json({ entries: await linkedEntries(c.get("db"), c.req.param("id")) }))
-	)
-
-	// Log ranges that look like this todo, best match first — proposed, not applied.
-	app.get(
-		"/api/v1/todos/:id/proposals",
-		handled(async (c) => {
-			const todo = await todoOr404(c)
-			return c.json({ proposals: await proposedLinks(c.get("db"), todo) })
-		})
-	)
-
-	// Answering one: yes counts the line's time, no remembers "not this" for good.
-	app.post(
-		"/api/v1/todos/:id/proposals/:entryId",
-		handled(async (c) => {
-			const { accept } = await body(c)
-			if (typeof accept !== "boolean") {
-				return c.json({ error: "expected { accept: true | false }" }, 400)
-			}
-			await answerProposal(c.get("db"), c.get("auth").user.id, c.req.param("id"), c.req.param("entryId"), accept)
-			return c.body(null, 204)
-		})
-	)
 }
 
-async function todoOr404(c) {
-	const todo = await c.get("db").get("SELECT * FROM todos WHERE id = ? AND deleted_at IS NULL", [c.req.param("id")])
-	if (!todo) {
-		throw new Error(`No todo with id ${c.req.param("id")} — list the todos again for current ids.`)
+// A quick-add line as `parseTodo` returns it, checked at the boundary. `dueOn`
+// undefined is allowed here — POST then parses the text itself.
+function quickAddError({ text, dueOn, dueString, dueAt }) {
+	if (typeof text !== "string" || text.trim() === "") {
+		return "expected { text, dueOn?, dueString?, dueAt? }"
 	}
-	return todo
+	if (dueOn !== undefined && dueOn !== null && !DAY.test(dueOn)) {
+		return "dueOn is YYYY-MM-DD, or null for the queue"
+	}
+	if (dueString !== null && (typeof dueString !== "string" || dueString.trim() === "")) {
+		return "dueString is the repeating phrase (`every mon`), or null"
+	}
+	if (dueAt !== null && !Number.isInteger(dueAt)) {
+		return "dueAt is epoch milliseconds, or null"
+	}
+	if (dueAt !== null && dueOn === null) {
+		return "a todo in the queue has no time: dueAt needs a dueOn"
+	}
+	return null
 }
 
 // A refusal from a db module is the client's to fix — a stale id, a todo already

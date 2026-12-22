@@ -37,6 +37,7 @@
 					}
 				}
 			],
+			["expo-camera", { "cameraPermission": "Scan the barcode of a food", "recordAudioAndroid": false }],
 			"expo-sharing",
 			[
 				"expo-notifications",

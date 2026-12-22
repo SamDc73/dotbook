@@ -2,15 +2,8 @@ import { partsFromRule } from "@dotbook/core/recurrence"
 import * as DocumentPicker from "expo-document-picker"
 import { File } from "expo-file-system"
 import { useState } from "react"
-import { FlatList, Pressable, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { Pressable, View } from "react-native"
 import { useDb } from "@/db/context"
-import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
-import { RecurrenceForm } from "../../components/RecurrenceForm"
-import { ScreenHeader } from "../../components/ScreenHeader"
-import { Badge } from "../../components/ui/Badge"
-import { Button } from "../../components/ui/Button"
-import { Text } from "../../components/ui/Text"
 import {
 	addRecurrence,
 	importIcs,
@@ -18,21 +11,34 @@ import {
 	removeRecurrence,
 	replaceRecurrence,
 	restoreRecurrence,
-} from "../../db/recurrences"
-import { useLiveQuery } from "../../db/use-live-query"
-import { clockAt } from "../../lib/format"
-import { offerUndo } from "../../lib/undo"
+} from "../db/recurrences"
+import { useLiveQuery } from "../db/use-live-query"
+import { clockAt } from "../lib/format"
+import { offerUndo } from "../lib/undo"
+import { RecurrenceForm } from "./RecurrenceForm"
+import { Text } from "./ui/Text"
+import { TextAction } from "./ui/TextAction"
 
 // The rules behind the lines that fill themselves in: class every Tue/Thu,
-// lunch at 5 daily. Tap to edit, long-press to remove, or import a timetable.
-export default function Recurring() {
+// lunch at 5 daily. They sit at the foot of the Todos list, shut behind one
+// quiet toggle, and open as one more section of it. Tap a rule to edit it,
+// hold it to remove it, or import a timetable.
+//
+// `children` is what shares the toggle's row (the list's own Show closed).
+export function RecurringSection({ children }) {
 	const db = useDb()
-	const insets = useSafeAreaInsets()
+	const [shown, setShown] = useState(false)
 	const [editing, setEditing] = useState(null) // null | "new" | a rule row
 	const [imported, setImported] = useState(null) // what the last .ics import did, as a line
 
 	const rules = useLiveQuery(["recurrences"], () => recurrences(db))
+	const label = toggleLabel(shown, rules.length)
 
+	function toggle() {
+		setShown(!shown)
+		setEditing(null)
+		setImported(null)
+	}
 	function startNew() {
 		setEditing("new")
 	}
@@ -65,70 +71,48 @@ export default function Recurring() {
 		offerUndo("Rule removed", () => restoreRecurrence(db, rule.id))
 	}
 
-	function renderItem({ item }) {
-		return <RuleRow rule={item} onPress={setEditing} onLongPress={remove} />
-	}
-
-	const initial = editing === null || editing === "new" ? null : toForm(editing)
-
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
-			<ScreenHeader title="Recurring" lede="Rules that write their own lines, ahead of time" />
-			<FlatList
-				className="flex-1"
-				data={rules}
-				keyExtractor={keyOf}
-				renderItem={renderItem}
-				ItemSeparatorComponent={Hairline}
-				keyboardShouldPersistTaps="handled"
-				contentContainerClassName={
-					rules.length === 0
-						? "p-md"
-						: "m-md overflow-hidden rounded-md border border-outline-variant bg-surface shadow-panel"
-				}
-				ListEmptyComponent={
-					<Text variant="line" className="text-on-surface-variant">
-						No rules yet. A class, a standup, rent day: make one, or import a calendar.
+		<View>
+			{shown ? (
+				<View>
+					<Text variant="eyebrow" className="pt-md pb-2xs">
+						Recurring
 					</Text>
-				}
-				ListFooterComponent={
-					imported === null ? null : (
-						<Text variant="data" className="px-md py-sm">
+					{rules.length === 0 ? (
+						<Text variant="line" className="py-xs text-on-surface-variant">
+							No rules yet. A class, a standup, rent day: make one, or import a calendar.
+						</Text>
+					) : null}
+					{rules.map((rule) =>
+						rule.id === editing?.id ? (
+							<RecurrenceForm key={rule.id} initial={toForm(rule)} onSave={save} onCancel={stopEditing} />
+						) : (
+							<RuleRow key={rule.id} rule={rule} onPress={setEditing} onLongPress={remove} />
+						)
+					)}
+					{editing === "new" ? <RecurrenceForm onSave={save} onCancel={stopEditing} /> : null}
+					{imported === null ? null : (
+						<Text variant="data" className="py-xs">
 							{imported}
 						</Text>
-					)
-				}
-			/>
-			{editing === null ? null : (
-				<RecurrenceForm
-					key={editing === "new" ? "new" : editing.id}
-					initial={initial}
-					onSave={save}
-					onCancel={stopEditing}
-				/>
-			)}
-			<View className="flex-row gap-sm border-t border-outline-variant bg-surface px-md py-sm">
-				<Button size="sm" onPress={startNew}>
-					<Text>New rule</Text>
-				</Button>
-				<Button variant="tonal" size="sm" onPress={pickIcs}>
-					<Text>Import .ics</Text>
-				</Button>
+					)}
+					<View className="flex-row gap-md pt-xs">
+						<TextAction onPress={startNew}>New rule</TextAction>
+						<TextAction onPress={pickIcs}>Import .ics</TextAction>
+					</View>
+				</View>
+			) : null}
+			<View className="flex-row gap-md py-md">
+				{children}
+				<TextAction onPress={toggle}>{label}</TextAction>
 			</View>
-		</KeyboardAvoidingView>
+		</View>
 	)
 }
 
-function keyOf(rule) {
-	return rule.id
-}
-
-function Hairline() {
-	return <View className="border-t border-outline-variant" />
+function toggleLabel(shown, count) {
+	if (shown) return "Hide recurring"
+	return count > 0 ? `Recurring · ${count}` : "Recurring"
 }
 
 function RuleRow({ rule, onPress, onLongPress }) {
@@ -139,21 +123,12 @@ function RuleRow({ rule, onPress, onLongPress }) {
 		onLongPress(rule)
 	}
 	return (
-		<Pressable onPress={press} onLongPress={longPress} className="gap-3xs px-md py-sm active:bg-surface-container">
-			<View className="flex-row items-center gap-xs">
-				<Text variant="line" className="flex-1">
-					{rule.text}
-				</Text>
-				<Badge variant={rule.kind === "plan" ? "warning" : "surface"} caps>
-					{rule.kind}
-				</Badge>
-				{rule.source === "import:ics" ? (
-					<Badge variant="tertiary" caps>
-						ics
-					</Badge>
-				) : null}
-			</View>
-			<Text variant="data">{describe(rule)}</Text>
+		<Pressable onPress={press} onLongPress={longPress} className="gap-3xs py-xs">
+			<Text variant="line">{rule.text}</Text>
+			<Text variant="data">
+				{describe(rule)} · {rule.kind}
+				{rule.source === "import:ics" ? " · ics" : null}
+			</Text>
 		</Pressable>
 	)
 }

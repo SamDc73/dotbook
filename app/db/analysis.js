@@ -10,7 +10,9 @@ import {
 	sleepSeries,
 	withVsWithout,
 } from "@dotbook/core/analysis"
+import { foodDays } from "@dotbook/core/food"
 import { shiftDay } from "../lib/day"
+import { foodOn } from "./food"
 
 // What the trends screen reads for one window of days, and the series built
 // from it. Read-only. Every number comes from @dotbook/core/analysis, so the
@@ -28,8 +30,14 @@ const VITALS = [
 	["avg_spo2", "SpO2", "percentValue"],
 ]
 
+// What the log's foods add up to, each day.
+const FOOD = [
+	["kcal", "calories", "number"],
+	["waterMl", "water (ml)", "number"],
+]
+
 // The measures a habit is compared against in "with vs without".
-const COMPARED = new Set(["sleep", "HRV", "steps", "screen time"])
+const COMPARED = new Set(["sleep", "HRV", "steps", "screen time", "calories"])
 
 /** The axis: every day from `fromDay` to `toDay`, ascending. */
 export function days(fromDay, toDay) {
@@ -44,21 +52,22 @@ export function days(fromDay, toDay) {
 export async function windowRows(db, fromDay, toDay) {
 	const fromMs = midnight(fromDay)
 	const toMs = midnight(shiftDay(toDay, 1))
-	const [entries, items, habits, ticks, sleep, vitals, activity, rollups] = await Promise.all([
+	const [entries, items, habits, ticks, sleep, vitals, activity, rollups, foods] = await Promise.all([
 		db.sql`SELECT id, day, text FROM entries
 			WHERE kind = 'log' AND deleted_at IS NULL AND day BETWEEN ${fromDay} AND ${toDay}`,
 		db.sql`SELECT i.entry_id, i.name, i.qty, i.unit, e.day FROM entry_items i
 			JOIN entries e ON e.id = i.entry_id
 			WHERE e.kind = 'log' AND e.deleted_at IS NULL AND e.day BETWEEN ${fromDay} AND ${toDay}`,
-		db.sql`SELECT id, name, kind FROM habits WHERE deleted_at IS NULL ORDER BY created_at`,
+		db.sql`SELECT id, name FROM habits WHERE deleted_at IS NULL ORDER BY created_at`,
 		db.sql`SELECT habit_id, day, value, by, created_at FROM habit_ticks
 			WHERE deleted_at IS NULL AND day BETWEEN ${fromDay} AND ${toDay}`,
 		db.sql`SELECT end_ts, asleep_min FROM sleep_sessions WHERE end_ts >= ${fromMs} AND end_ts < ${toMs}`,
 		db.sql`SELECT * FROM daily_vitals WHERE day BETWEEN ${fromDay} AND ${toDay}`,
 		db.sql`SELECT * FROM daily_activity WHERE day BETWEEN ${fromDay} AND ${toDay}`,
 		db.sql`SELECT day, source, key, seconds FROM time_rollups WHERE day BETWEEN ${fromDay} AND ${toDay}`,
+		foodOn(db, fromDay, toDay),
 	])
-	return { entries, items, habits, ticks, sleep, vitals, activity, rollups }
+	return { entries, items, habits, ticks, sleep, vitals, activity, rollups, foods }
 }
 
 /**
@@ -77,6 +86,7 @@ export function seriesFor(rows, axis) {
 		vitals = [],
 		activity = [],
 		rollups = [],
+		foods = [],
 	} = rows
 	const series = []
 
@@ -93,6 +103,10 @@ export function seriesFor(rows, axis) {
 		series.push({ name, raw: dailySeries(axis, vitals, column).values, format: kind })
 	}
 	series.push({ name: "steps", raw: dailySeries(axis, activity, "steps").values, format: "number" })
+	const eaten = foodDays(foods)
+	for (const [key, name, kind] of FOOD) {
+		series.push({ name, raw: axis.map((day) => Math.round(eaten.get(day)?.[key] ?? 0) || null), format: kind })
+	}
 	series.push({ name: "screen time", raw: screenTotal(axis, rollups), format: "seconds" })
 	for (const { name, unit } of topQuantities(items)) {
 		const label = unit === null ? name : `${name} (${unit})`

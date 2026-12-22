@@ -7,8 +7,10 @@ import { Pressable, View } from "react-native"
 import { useDb } from "@/db/context"
 import { entryReminder, toggleEntryReminder } from "../db/reminders"
 import { useLiveQuery } from "../db/use-live-query"
+import { kcal } from "../lib/format"
 import { gutter } from "../lib/gutter"
 import { reconcile } from "../notifications/reminders"
+import { FoodCard } from "./FoodCard"
 import { InlineEdit } from "./InlineEdit"
 import { TemplateExpansion } from "./TemplateExpansion"
 import { TimePill } from "./TimePill"
@@ -22,7 +24,8 @@ import { Text } from "./ui/Text"
 // follows at baseline, anything in brackets is an aside and reads muted. A line
 // that arrived without being typed — ring, screen time — is passive: a diamond
 // where the time would be, in the tertiary colour. A templated line carries a
-// version chip; tapping it shows what the line contained. A plan line is dimmer;
+// version chip; tapping it shows what the line contained. Foods it names are
+// underlined and add up at its end; tapping one shows what it was read as. A plan line is dimmer;
 // once its time has passed it asks "did it?", and while its mark is still ahead
 // a bell adds or removes a reminder at that mark. Each row draws its own
 // segment of the gutter in its hour's tint.
@@ -35,6 +38,7 @@ import { Text } from "./ui/Text"
 // row whose entry changed should render again.
 export const EntryLine = memo(function EntryLine({
 	entry,
+	foods = NONE,
 	editing = false,
 	onEdit,
 	onEdited,
@@ -47,6 +51,9 @@ export const EntryLine = memo(function EntryLine({
 	const hour = hourOf(entry.ts_start)
 	const endHour = hourOf(entry.ts_end)
 	const [expanded, setExpanded] = useState(false)
+	const [openFood, setOpenFood] = useState(null) // the `n` of the food whose card is open
+	const food = foods.find((item) => item.n === openFood)
+	const energy = foods.reduce((sum, item) => sum + (item.kcal ?? 0), 0)
 
 	const isPlan = entry.kind === "plan"
 	const passive = PASSIVE.has(entry.source)
@@ -83,6 +90,9 @@ export const EntryLine = memo(function EntryLine({
 	function toggle() {
 		setExpanded((open) => !open)
 	}
+	function closeFood() {
+		setOpenFood(null)
+	}
 	function confirm() {
 		onConfirm(entry)
 	}
@@ -107,16 +117,18 @@ export const EntryLine = memo(function EntryLine({
 					<TimePill tsStart={entry.ts_start} tsEnd={entry.ts_end} hour={hour} endHour={endHour} />
 				) : null}
 				<Text variant="line" className={bodyClass(isPlan, passive)}>
-					{segments(body).map((part) => (
+					{segments(body, foods).map((part) => (
 						<Text
 							key={part.at}
 							variant="line"
-							className={part.muted || passive ? "text-on-surface-variant" : undefined}
+							className={partClass(part, passive)}
+							onPress={part.food ? () => setOpenFood(part.food.n === openFood ? null : part.food.n) : undefined}
 						>
 							{part.text}
 						</Text>
 					))}
 				</Text>
+				{energy > 0 ? <Text variant="data">{kcal(energy)}</Text> : null}
 				{isPlan && hasPassed(entry) ? (
 					<Badge variant="warning" onPress={confirm}>
 						did it?
@@ -143,9 +155,12 @@ export const EntryLine = memo(function EntryLine({
 				) : null}
 			</Pressable>
 			{expanded ? <TemplateExpansion entry={entry} /> : null}
+			{food ? <FoodCard item={food} onDone={closeFood} /> : null}
 		</View>
 	)
 })
+
+const NONE = []
 
 // Sources that write lines nobody typed. They read as the machine's voice.
 const PASSIVE = new Set(["import:ringconn", "android:usagestats", "ext:firefox"])
@@ -156,14 +171,31 @@ function bodyClass(isPlan, passive) {
 	return "flex-1"
 }
 
+// A food is marked by its line, not only a colour; a bracketed aside is muted.
+function partClass(part, passive) {
+	if (part.food) return "underline decoration-dotted"
+	return part.muted || passive ? "text-on-surface-variant" : undefined
+}
+
 // `breakfast ready (did some cleaning) — 3 eggs` → the bracketed part is an
-// aside. Each piece remembers where it started, which is what keys it.
-function segments(body) {
+// aside, `eggs` a food. Each piece remembers where it started, which keys it.
+function segments(body, foods) {
 	const parts = []
 	let at = 0
-	for (const text of body.split(/(\([^)]*\))/)) {
-		if (text !== "") parts.push({ at, text, muted: text.startsWith("(") })
-		at += text.length
+	for (const food of foods.filter((item) => item.at !== null)) {
+		parts.push(...asides(body.slice(at, food.at), at))
+		at = food.at + food.length
+		parts.push({ at: food.at, text: body.slice(food.at, at), food })
+	}
+	return [...parts, ...asides(body.slice(at), at)]
+}
+
+function asides(text, start) {
+	const parts = []
+	let at = start
+	for (const piece of text.split(/(\([^)]*\))/)) {
+		if (piece !== "") parts.push({ at, text: piece, muted: piece.startsWith("(") })
+		at += piece.length
 	}
 	return parts
 }

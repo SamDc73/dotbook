@@ -1,113 +1,119 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { extractTags, localDay } from "@dotbook/core/parse"
 import { useCallback, useState } from "react"
-import { Pressable, SectionList, View } from "react-native"
+import { SectionList, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
+import { RecurringSection } from "../../components/RecurringSection"
 import { ScreenHeader } from "../../components/ScreenHeader"
-import { TodoEditor } from "../../components/TodoEditor"
+import { TodoInput } from "../../components/TodoInput"
 import { TodoRow } from "../../components/TodoRow"
 import { Badge } from "../../components/ui/Badge"
-import { Input } from "../../components/ui/Input"
 import { Text } from "../../components/ui/Text"
-import { activeTodoId, addTodo, closedTodos, closeTodo, openTodos, reopenTodo, setActiveTodo } from "../../db/todos"
+import { TextAction } from "../../components/ui/TextAction"
+import { addTodo, closedTodos, closeTodo, openTodos, reopenTodo, setDueOn, updateTodo } from "../../db/todos"
 import { useLiveQuery } from "../../db/use-live-query"
-import { shiftDay } from "../../lib/day"
-import { tap } from "../../lib/haptics"
 import { offerUndo } from "../../lib/undo"
 import { useToday } from "../../lib/use-today"
 
-const ACTIVE_QUERY = ["active-todo"]
-const DUE_CHOICES = ["queue", "today", "tomorrow"]
-
-// Three places a todo can live — a date, today, or the queue — and two ways to
-// close. Overdue items surface at the top of every later day until closed; the
-// queue asks nothing of you. See V0.1 → feature 17.
+// Todos the Todoist way, and no further: one field that reads `call mum fri
+// 5pm`, `water plants every 3 days`, `#errands`; a list that is a ring, the
+// words and when. What it leans on, quietly:
+//
+// - Capture first. A thought written down stops nagging (Masicampo & Baumeister
+//   2011), so the field never asks a question: Enter, and it is in. No date
+//   means the queue, which asks nothing of you.
+// - Today is the list. Overdue sits on top of it, then today; what is later
+//   and what is undated sit below, out of the way — fewer open choices, less
+//   to weigh (Hick's law, choice overload).
+// - Late without shame. Shame makes people quit the list, not the task, so
+//   overdue is one quiet word and one tap moves it all to today — a fresh
+//   start (Dai, Milkman & Riis 2014), still a person's decision.
+// - A time is a plan. "fri 5pm" rings then; an if-then plan is the best-
+//   evidenced nudge there is (Gollwitzer & Sheeran 2006).
+// - Progress you can see. The header counts down what is left today and
+//   says when it is clear (goal gradient; the peak-end rule).
 export default function Todos() {
 	const db = useDb()
-	const queryClient = useQueryClient()
 	const insets = useSafeAreaInsets()
 	const day = useToday()
 	const [editingId, setEditingId] = useState(null)
 	const [showClosed, setShowClosed] = useState(false)
-	const [text, setText] = useState("")
-	const [due, setDue] = useState("queue")
+	const [tag, setTag] = useState(null)
 
-	// The todo a `/timer` attaches to. Lives in kv-store; read here, changed only
-	// through `activate`, which updates the cache in the same step.
-	const { data: activeId = null } = useQuery({ queryKey: ACTIVE_QUERY, queryFn: activeTodoId })
 	const open = useLiveQuery(["todos", "open", day], () => openTodos(db, day))
-	const closed = useLiveQuery(["todos", "closed"], () => closedTodos(db), { enabled: showClosed })
+	const closed = useLiveQuery(["todos", "closed"], () => closedTodos(db))
 
+	const shown = tag === null ? open : open.filter((todo) => tagged(todo, tag))
+	const late = shown.filter((todo) => todo.days_late > 0)
 	const sections = [
-		// `filter` already made a fresh array, so sorting it in place mutates nothing shared.
-		{ title: "Late", data: open.filter((todo) => todo.days_late > 0).sort((a, b) => b.days_late - a.days_late) },
-		{ title: "Today", data: open.filter((todo) => todo.due_on === day) },
-		{ title: "Later", data: open.filter((todo) => todo.due_on > day) },
-		{ title: "Queue", data: open.filter((todo) => todo.due_on === null) },
-		{ title: "Closed", data: showClosed ? closed : [] },
+		{ key: "late", title: "Overdue", data: late },
+		{ key: "today", title: "Today", data: shown.filter((todo) => todo.due_on === day) },
+		{ key: "upcoming", title: "Upcoming", data: shown.filter((todo) => todo.due_on > day) },
+		{ key: "queue", title: "Queue", data: shown.filter((todo) => todo.due_on === null) },
+		{ key: "closed", title: "Closed", data: showClosed ? closed : [] },
 	].filter((section) => section.data.length > 0)
 
-	function toggleClosed() {
-		setShowClosed((shown) => !shown)
-	}
-	function stopEditing() {
-		setEditingId(null)
-	}
+	const left = open.filter((todo) => todo.due_on !== null && todo.due_on <= day).length
+	const doneToday = closed.filter((todo) => todo.status === "done" && localDay(todo.closed_at) === day).length
 
-	// Stable handlers: TodoRow is memoised. State they need is read at call time
-	// (functional updates, the query cache), so none of them closes over it.
-	const startEditing = useCallback((todo) => {
-		setEditingId((current) => (todo.id === current ? null : todo.id))
-	}, [])
+	// Stable handlers: TodoRow is memoised. Nothing they need is closed over
+	// but the database and the day.
 	const close = useCallback(
 		async (todo, status) => {
 			const lineId = await closeTodo(db, todo, status, day)
-			if (status === "done") tap("done")
-			offerUndo(status === "done" ? "Todo done" : "Todo trashed", () => reopenTodo(db, todo.id, lineId))
-			if (queryClient.getQueryData(ACTIVE_QUERY) === todo.id) {
-				setActiveTodo(null)
-				queryClient.setQueryData(ACTIVE_QUERY, null)
-			}
+			offerUndo(status === "done" ? "Todo done" : "Todo trashed", () => reopenTodo(db, todo, lineId))
 		},
-		[db, day, queryClient]
+		[db, day]
 	)
-	// One todo is worked on at a time; tapping the active one clears it.
-	const activate = useCallback(
-		(todo) => {
-			const next = queryClient.getQueryData(ACTIVE_QUERY) === todo.id ? null : todo.id
-			setActiveTodo(next)
-			queryClient.setQueryData(ACTIVE_QUERY, next)
+	const startEditing = useCallback((todo) => setEditingId(todo.id), [])
+	const stopEditing = useCallback(() => setEditingId(null), [])
+	const save = useCallback(
+		(todo, typed) => {
+			setEditingId(null)
+			updateTodo(db, todo, typed)
 		},
-		[queryClient]
+		[db]
 	)
+	const filter = useCallback((name) => setTag(name), [])
 
-	function add() {
-		if (text.trim() === "") return
-		const dueOn = { queue: null, today: day, tomorrow: shiftDay(day, 1) }[due]
-		addTodo(db, { text, dueOn })
-		setText("")
+	function add(typed) {
+		addTodo(db, typed)
+	}
+	function clearTag() {
+		setTag(null)
+	}
+	function toggleClosed() {
+		setShowClosed((shown) => !shown)
+	}
+	async function lateToToday() {
+		const moved = late
+		for (const todo of moved) await setDueOn(db, todo.id, day)
+		offerUndo(`${moved.length} moved to today`, async () => {
+			for (const todo of moved) await setDueOn(db, todo.id, todo.due_on)
+		})
 	}
 
 	function renderItem({ item }) {
-		const editor = item.id === editingId ? <TodoEditor todo={item} today={day} onDone={stopEditing} /> : null
 		return (
 			<TodoRow
 				todo={item}
 				today={day}
-				active={item.id === activeId}
+				editing={item.id === editingId}
 				onClose={close}
 				onEdit={startEditing}
-				onActivate={activate}
-				editor={editor}
+				onSave={save}
+				onCancel={stopEditing}
+				onTag={filter}
 			/>
 		)
 	}
 	function renderSectionHeader({ section }) {
 		return (
-			<Text variant="eyebrow" className="bg-background pt-md pb-xs">
-				{section.title}
-			</Text>
+			<View className="flex-row items-baseline justify-between bg-background pt-md pb-2xs">
+				<Text variant="eyebrow">{section.title}</Text>
+				{section.key === "late" ? <TextAction onPress={lateToToday}>Move to today</TextAction> : null}
+			</View>
 		)
 	}
 
@@ -117,53 +123,55 @@ export default function Todos() {
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>
-			<ScreenHeader title="Todos" lede="A date, today, or the queue — and it never nags" />
+			<ScreenHeader title="Todos" lede={progress(left, doneToday)}>
+				{tag !== null ? (
+					<Badge variant="primary" onPress={clearTag} accessibilityLabel={`Show all, not only #${tag}`}>
+						#{tag} ×
+					</Badge>
+				) : null}
+			</ScreenHeader>
 			<SectionList
 				sections={sections}
 				keyExtractor={keyOf}
 				renderItem={renderItem}
 				renderSectionHeader={renderSectionHeader}
-				ItemSeparatorComponent={Seam}
 				contentContainerClassName="px-md"
 				keyboardShouldPersistTaps="handled"
 				ListEmptyComponent={
 					<Text variant="line" className="pt-md text-on-surface-variant">
-						Nothing open. A new one goes to the queue unless you give it a day.
+						{tag === null
+							? "Nothing open. Type it the way you would say it: call mum fri 5pm, water plants every 3 days."
+							: `Nothing open with #${tag}.`}
 					</Text>
 				}
 				ListFooterComponent={
-					<Pressable onPress={toggleClosed} className="self-start py-md">
-						<Text variant="label" className="font-body-medium text-primary">
-							{showClosed ? "Hide closed" : "Show closed"}
-						</Text>
-					</Pressable>
+					<RecurringSection>
+						{closed.length > 0 ? (
+							<TextAction onPress={toggleClosed}>{showClosed ? "Hide closed" : "Show closed"}</TextAction>
+						) : null}
+					</RecurringSection>
 				}
 			/>
-			<View className="gap-xs border-t border-outline-variant bg-surface px-md py-sm wide:flex-row wide:items-center">
-				<Input
-					className="wide:flex-1"
-					value={text}
-					onChangeText={setText}
-					onSubmitEditing={add}
-					submitBehavior="submit"
-					placeholder="call the dentist"
-				/>
-				<View className="flex-row gap-xs">
-					{DUE_CHOICES.map((choice) => (
-						<Badge key={choice} variant={choice === due ? "primary" : "surface"} onPress={() => setDue(choice)}>
-							{choice}
-						</Badge>
-					))}
-				</View>
+			<View className="border-t border-outline-variant bg-surface px-md py-sm">
+				<TodoInput day={day} onSubmit={add} clearOnSubmit placeholder="call mum fri 5pm" />
 			</View>
 		</KeyboardAvoidingView>
 	)
 }
 
+// Id and date: a repeating todo that moves on is a new row, not a checked one.
 function keyOf(todo) {
-	return todo.id
+	return `${todo.id}:${todo.due_on}`
 }
 
-function Seam() {
-	return <View className="border-b border-dashed border-outline-variant" />
+function tagged(todo, name) {
+	return extractTags(todo.text).some((item) => item.name === name)
+}
+
+// `3 left today · 2 done`, `Today is clear · 4 done` — nothing when there is nothing to count.
+function progress(left, done) {
+	if (left === 0 && done === 0) return null
+	if (left === 0) return `Today is clear · ${done} done`
+	if (done === 0) return `${left} left today`
+	return `${left} left today · ${done} done`
 }

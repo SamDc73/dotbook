@@ -5,7 +5,7 @@ Instructions for AI agents and humans working in the Dotbook repository.
 ## What is Dotbook
 
 A self-hosted day-to-day life tracker: nootropics, habits, meals, mood, recurring
-events, and passive data (browser/app time, smart ring). It replaces a Logseq +
+events, food and water, and passive data (browser/app time, smart ring). It replaces a Logseq +
 markdown workflow, and its whole reason to exist is **log once, retype nothing**.
 
 Android-first, offline-first, privacy-first, self-hostable. The Android app works
@@ -83,6 +83,9 @@ Nothing in this repo may phone home. Every `expo` invocation runs with
 `EXPO_NO_TELEMETRY=1 DO_NOT_TRACK=1` (the scripts in `app/package.json` and the
 Dockerfile set them — use those scripts, not bare `expo`). Bun, Biome, Metro,
 Playwright, web-ext, Caddy and ntfy send nothing. Do not add a tool that does.
+
+One feature asks the internet a question, and only when a person scans or types a
+barcode: `lookupBarcode` sends the digits, nothing else, to Open Food Facts.
 
 NativeWind 4 + Tailwind 3.4 is the stable fallback if the preview causes trouble;
 it was verified working here before switching to 4 on request.
@@ -370,6 +373,19 @@ A suggestion is always visible before it commits — never applied silently.
 - Migration safety: one statement per call, explicit transactions, gate by schema version
 - **Never generate fake data to satisfy a type or a chart.** Make the shape match reality — absent data renders as absent
 
+### Food
+
+- **Calories and water are read out of the lines, never entered beside them.** `packages/core/src/food/`
+  finds the foods in a line, matches them in the USDA table (`packages/core/data/foods.db`, public
+  domain, shipped with the app and the server) and weighs them
+- `entry_foods` / `food_readings` are a derived cache, per device, never synced. A line is read again when
+  its text changed or `READING_VERSION` did: **change the rules → bump `READING_VERSION`**, and the whole
+  log is re-read. A rebuilt table (`packages/core/scripts/build-foods.js`) needs a new `FOODS_FILE` name too
+- `foods` is synced: what the person taught a name to mean. It is applied when the cache is read, so
+  teaching changes every line at once and forgetting puts it back
+- Every figure is an estimate, a day with nothing logged is a gap (not zero), and there is no goal:
+  only "usually". Unknown foods are asked about on the Food screen, never guessed in the log
+
 ### Sync
 
 - Server is a dumb relay: it stores opaque messages and passes them around. It must never need to *understand* a message to route it
@@ -423,12 +439,12 @@ A suggestion is always visible before it commits — never applied silently.
 
 ```
 packages/core/       shared logic — db schema + migrations, parse, templates,
-                     recurrence, sync (CRDT), habits, analysis, import (RingConn),
+                     recurrence, sync (CRDT), habits, analysis, food, import (RingConn),
                      markdown (the export/import file)
 app/                 Expo universal — Android and web from one codebase
-app/app/             the routes: (tabs)/ holds index (Today), todos, habits,
-                     templates, recurring, trends, settings, more; focus is a
-                     chromeless stack screen. SectionBar is the rail/bar
+app/app/             the routes: (tabs)/ holds index (Today), todos (and, at
+                     its foot, the recurring rules), habits, templates, trends,
+                     settings, more. SectionBar is the rail/bar
 app/db/              one module per table family; sync.js holds insertRow/updateRow
 app/notifications/   reminders: setup, reconcile, responses, headless task, web path
 app/sync/            the sync client and its triggers

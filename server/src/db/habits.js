@@ -20,9 +20,9 @@ async function liveHabit(db, id) {
 	return habit
 }
 
-/** `kind`: `do` (keep doing it) or `avoid` (keep not doing it). @returns the new row */
-export async function addHabit(db, groupId, { name, kind }) {
-	const row = { id: uuidv7(), name: name.trim(), kind, created_at: Date.now(), deleted_at: null }
+/** A habit is its name and nothing else — the words say which way it goes. @returns the new row */
+export async function addHabit(db, groupId, { name }) {
+	const row = { id: uuidv7(), name: name.trim(), created_at: Date.now(), deleted_at: null }
 	await publish(db, groupId, "habits", [row])
 	return row
 }

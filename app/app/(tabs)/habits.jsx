@@ -6,7 +6,6 @@ import { useDb } from "@/db/context"
 import { DayHeader, HabitCells } from "../../components/HabitGrid"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
 import { ScreenHeader } from "../../components/ScreenHeader"
-import { Badge } from "../../components/ui/Badge"
 import { Input } from "../../components/ui/Input"
 import { Text } from "../../components/ui/Text"
 import { addHabit, cycleTick, grid, habits, removeHabit, restoreHabit } from "../../db/habits"
@@ -28,7 +27,6 @@ export default function Habits() {
 	const db = useDb()
 	const insets = useSafeAreaInsets()
 	const [name, setName] = useState("")
-	const [kind, setKind] = useState("do")
 	const [why, setWhy] = useState(null) // a proposal's reasoning, shown on long-press
 
 	const day = useToday()
@@ -63,12 +61,9 @@ export default function Habits() {
 		[db]
 	)
 
-	function toggleKind() {
-		setKind((current) => (current === "do" ? "avoid" : "do"))
-	}
 	function add() {
 		if (name.trim() === "") return
-		addHabit(db, { name, kind })
+		addHabit(db, { name })
 		setName("")
 	}
 	function dismissWhy() {
@@ -85,7 +80,7 @@ export default function Habits() {
 			<ScrollView className="flex-1" contentContainerClassName="p-md" keyboardShouldPersistTaps="handled">
 				{list.length === 0 ? (
 					<Text variant="line" className="text-on-surface-variant">
-						No habits yet. Name one below; tap DO to make it one to avoid.
+						No habits yet. Name one below — "meditate", "no sugar". A day is yes or no.
 					</Text>
 				) : (
 					<View className="flex-row overflow-hidden rounded-md border border-outline-variant bg-surface shadow-panel">
@@ -113,24 +108,20 @@ export default function Habits() {
 				)}
 				{why ? <Reasoning why={why} onDismiss={dismissWhy} /> : null}
 			</ScrollView>
-			<View className="flex-row items-center gap-xs border-t border-outline-variant bg-surface px-md py-sm">
+			<View className="border-t border-outline-variant bg-surface px-md py-sm">
 				<Input
-					className="flex-1"
 					value={name}
 					onChangeText={setName}
 					onSubmitEditing={add}
 					submitBehavior="submit"
-					placeholder="no porn"
+					placeholder="meditate"
 				/>
-				<Badge variant="primary" caps onPress={toggleKind} accessibilityLabel={`kind: ${kind}`}>
-					{kind}
-				</Badge>
 			</View>
 		</KeyboardAvoidingView>
 	)
 }
 
-// The name and its kind, in the fixed column; long-press removes (soft).
+// The name, in the fixed column — all a habit is; long-press removes (soft).
 function NameCell({ habit, onRemove }) {
 	function remove() {
 		onRemove(habit)
@@ -140,7 +131,6 @@ function NameCell({ habit, onRemove }) {
 			<Text variant="line" numberOfLines={1}>
 				{habit.name}
 			</Text>
-			<Text variant="data">{habit.kind}</Text>
 		</Pressable>
 	)
 }

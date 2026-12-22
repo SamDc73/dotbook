@@ -19,7 +19,8 @@ export function registerTodoTools(server, { db, groupId, canWrite }) {
 			title: "List todos",
 			description:
 				"Open todos (the default): dated ones by date with `daysLate` when overdue, then the queue (no date). " +
-				"`planned` is the plan block scheduled for it. Or closed ones: done, trashed, or both.",
+				"`planned` is the plan block scheduled for it; `repeat` the phrase it repeats by (`every mon`). " +
+				"Or closed ones: done, trashed, or both.",
 			inputSchema: z.object({
 				status: z.enum(["open", "done", "trashed", "all"]).optional().describe("Which todos; `open` when left out"),
 			}),
@@ -39,8 +40,9 @@ export function registerTodoTools(server, { db, groupId, canWrite }) {
 		{
 			title: "Add a todo",
 			description:
-				"Add a todo. Without `due`, a date phrase at the end of the text sets it the way the app's `/todo` does " +
-				"(`book dentist tmr`, `call mum fri`, `read tabs later` for the queue), else it is due today.",
+				"Add a todo. Without `due`, the text is read the way the app's `/todo` reads it: a date phrase at its " +
+				"start or end sets the day (`book dentist tmr`, `call mum fri 5pm` — a time also rings), " +
+				"`every …` makes it repeat (`water plants every 3 days`), `later` keeps it in the queue; else it is due today.",
 			inputSchema: z.object({
 				text: z.string().min(1).describe("What to do"),
 				due: DUE.optional().describe("YYYY-MM-DD, or `later` for the queue (no date)"),
@@ -49,6 +51,7 @@ export function registerTodoTools(server, { db, groupId, canWrite }) {
 		},
 		async ({ text, due }) => {
 			const parsed = due === undefined ? parseTodo(text, { day: today() }) : { text, dueOn: dueOn(due) }
+			// `parsed` may carry a time and a repeat as well: addTodo takes both.
 			return reply(todo(await addTodo(db, groupId, parsed)))
 		}
 	)
@@ -59,7 +62,7 @@ export function registerTodoTools(server, { db, groupId, canWrite }) {
 			title: "Close a todo",
 			description:
 				"Mark a todo done, or trash it (dropped, not doing it). Writes the record line into today's log " +
-				"(`9:14 pm done: …`), as the app does.",
+				"(`9:14 pm done: …`), as the app does. A repeating todo that is done moves on to its next date and stays open.",
 			inputSchema: z.object({
 				id: idOf("todo"),
 				status: z.enum(["done", "trashed"]).describe("`done`, or `trashed` when dropped"),

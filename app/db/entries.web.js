@@ -26,10 +26,10 @@ function byTime(a, b) {
 	return a.ts_start - b.ts_start
 }
 
-export async function addEntry(_db, { day, text, source = "manual", stampedAt = null, kind = null }) {
+export async function addEntry(_db, { day, text, source = "manual", stampedAt = null }) {
 	const { entry } = await api("/api/v1/lines", {
 		method: "POST",
-		body: { day, text, kind: kind ?? undefined, source, stampedAt },
+		body: { day, text, source, stampedAt },
 	})
 	noteChange()
 	return entry.id

@@ -9,6 +9,7 @@ import { ActivityIndicator, AppState, Platform } from "react-native"
 import { KeyboardProvider } from "react-native-keyboard-controller"
 import { useDb } from "@/db/context"
 import { DatabaseError } from "../db/DatabaseError"
+import { readAllFoods } from "../db/food"
 import { migrate } from "../db/migrate"
 import * as Notifications from "../notifications/native"
 import { reconcile } from "../notifications/reminders"
@@ -75,6 +76,7 @@ export default function RootLayout() {
 						<LiveQueries />
 						<Reminders />
 						<Sync />
+						<ReadFoods />
 						<MaterialYou>
 							<KeyboardProvider>
 								<Stack screenOptions={STACK} />
@@ -93,7 +95,7 @@ export default function RootLayout() {
 // The CRDT bookkeeping tables are skipped: a sync round writes them for every
 // message and the real tables right after, so they would only double the work.
 // Changes arrive one row at a time, so a burst is folded into one invalidation.
-const BOOKKEEPING = new Set(["messages_crdt", "messages_clock"])
+const BOOKKEEPING = new Set(["messages_crdt", "messages_clock", "food_readings"])
 
 function LiveQueries() {
 	useEffect(() => {
@@ -174,5 +176,16 @@ function Reminders() {
 function Sync() {
 	const db = useDb()
 	useSync(db)
+	return null
+}
+
+// Reads the foods out of every line not read yet — the whole log the first
+// time. A day opened before it gets there is read then and there (db/food.js).
+function ReadFoods() {
+	const db = useDb()
+	useEffect(() => {
+		// A failure loses nothing: opening a day, or the next start, reads again.
+		readAllFoods(db).catch(() => undefined)
+	}, [db])
 	return null
 }

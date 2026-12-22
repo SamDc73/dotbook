@@ -53,7 +53,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel }) {
 	}
 
 	return (
-		<View className="mx-md mb-sm gap-sm rounded-md border border-outline-variant bg-surface p-md">
+		<View className="my-xs gap-sm rounded-md border border-outline-variant bg-surface p-md">
 			<Input value={text} onChangeText={setText} placeholder="class" autoFocus />
 
 			<Row label="Every">

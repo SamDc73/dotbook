@@ -17,9 +17,9 @@ export function lines(app) {
 	app.post(
 		"/api/v1/lines",
 		handled(async (c) => {
-			const { day, text, kind } = await body(c)
+			const { day, text } = await body(c)
 			if (typeof text !== "string" || text.trim() === "") {
-				return c.json({ error: "expected { day?, text, kind? }" }, 400)
+				return c.json({ error: "expected { day?, text }" }, 400)
 			}
 			if (day !== undefined && !DAY.test(day)) {
 				return c.json({ error: "a day is YYYY-MM-DD" }, 400)
@@ -27,7 +27,6 @@ export function lines(app) {
 			const entry = await addEntry(c.get("db"), c.get("auth").user.id, {
 				day: day ?? today(),
 				text,
-				kind: kind ?? null,
 				source: "web",
 			})
 			return c.json({ entry }, 201)
