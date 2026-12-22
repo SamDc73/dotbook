@@ -173,7 +173,7 @@ function bodyClass(isPlan, passive) {
 
 // A food is marked by its line, not only a colour; a bracketed aside is muted.
 function partClass(part, passive) {
-	if (part.food) return "underline decoration-dotted"
+	if (part.food) return "underline decoration-dotted decoration-outline"
 	return part.muted || passive ? "text-on-surface-variant" : undefined
 }
 

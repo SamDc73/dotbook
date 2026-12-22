@@ -11,6 +11,9 @@ import { Input } from "./ui/Input"
 import { Text } from "./ui/Text"
 import { TextAction } from "./ui/TextAction"
 
+// How many are suggested before anything is typed; typing shows every match.
+const FEW = 3
+
 // What one food in a line was read as, opened under it by a tap, and the one
 // place to say otherwise. Picking anything here teaches the name: every line
 // that says it, past and future, counts the new way. An amount is not corrected
@@ -96,11 +99,11 @@ function useChoices(typed, item) {
 	}
 	if (typed.kind === "amount") return { choices: [], note: "to change how much, edit the line itself" }
 	const found = foods.data ?? []
-	// What it is already read as is no choice.
-	return {
-		choices: found.filter((food) => food.label !== item.label),
-		note: typed.kind === "name" && foods.isSuccess && found.length === 0 ? "nothing by that name" : null,
+	if (typed.kind === "name") {
+		return { choices: found, note: foods.isSuccess && found.length === 0 ? "nothing by that name" : null }
 	}
+	// What it is already read as is no choice.
+	return { choices: found.filter((food) => food.label !== item.label).slice(0, FEW), note: null }
 }
 
 function Choice({ choice, onPick }) {

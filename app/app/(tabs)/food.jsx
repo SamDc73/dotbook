@@ -7,31 +7,29 @@ import { useDb } from "@/db/context"
 import { DateHeadline } from "../../components/DateHeadline"
 import { FoodRow } from "../../components/FoodRow"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
-import { Sparkline } from "../../components/Sparkline"
 import { TaughtFoods } from "../../components/TaughtFoods"
 import { Input } from "../../components/ui/Input"
-import { Panel } from "../../components/ui/Panel"
 import { Text } from "../../components/ui/Text"
 import { TextAction } from "../../components/ui/TextAction"
-import { days as axisOf } from "../../db/analysis"
 import { addEntry, deleteEntry, stampedNow } from "../../db/entries"
 import { foodOn } from "../../db/food"
 import { useLiveQuery } from "../../db/use-live-query"
 import { shiftDay, today } from "../../lib/day"
-import { kcal, litres, macros, whole } from "../../lib/format"
+import { kcal, litres, whole } from "../../lib/format"
 import { tap } from "../../lib/haptics"
 import { offerUndo } from "../../lib/undo"
 import { useDayNav } from "../../lib/use-day-nav"
 import { useToday } from "../../lib/use-today"
 
-// Two weeks: enough to say what is usual, and what the bars show.
+// Two weeks: enough to say what is usual.
 const WINDOW = 14
 // The one thing logged often enough to deserve a tap: it writes the line you would have typed.
 const GLASS = "250ml water"
 
 // The day's food and water, added up from the lines already in the log. Nothing
 // is entered twice: what is typed here is a log line too. No goal and no red
-// number — only today beside what is usual for you.
+// number — only today beside what is usual for you. The rest is a tap away: a
+// food's macros and what it was read as in its card, the days before in Trends.
 export default function Food() {
 	const db = useDb()
 	const insets = useSafeAreaInsets()
@@ -43,7 +41,7 @@ export default function Food() {
 
 	const from = shiftDay(day, 1 - WINDOW)
 	const foods = useLiveQuery(["food", from, day], () => foodOn(db, from, day))
-	const { eaten, total, usual, bars } = useMemo(() => summary(foods, from, day), [foods, from, day])
+	const { eaten, total, usual } = useMemo(() => summary(foods, day), [foods, day])
 
 	const shift = useCallback((delta) => setPicked((shown) => followToday(shiftDay(shown ?? today(), delta))), [])
 	const pan = useDayNav(shift)
@@ -84,19 +82,15 @@ export default function Food() {
 				<Totals total={total} usual={usual} onGlass={addGlass} />
 				{eaten.length === 0 ? (
 					<Text variant="line" className="text-on-surface-variant">
-						Nothing eaten in the log yet. Write it here or on Today, the way you would say it: 3 eggs and toast, 500ml
-						water.
+						Nothing yet. Say it the way you would: 3 eggs and toast.
 					</Text>
 				) : (
-					<Panel flush className="py-xs">
+					<View>
 						{eaten.map((item) => (
 							<FoodRow key={keyOf(item)} item={item} open={keyOf(item) === openKey} onToggle={toggle} />
 						))}
-					</Panel>
+					</View>
 				)}
-				{bars.some((value) => value !== null) ? (
-					<Sparkline series={{ label: `Calories, ${WINDOW} days`, bars, format: "number" }} />
-				) : null}
 				<TaughtFoods />
 			</ScrollView>
 			<View className="border-t border-outline-variant bg-surface px-md py-sm">
@@ -116,16 +110,11 @@ function Totals({ total, usual, onGlass }) {
 	return (
 		<View className="flex-row items-start justify-between gap-md">
 			<View className="gap-2xs">
-				<View className="flex-row items-baseline gap-xs">
-					<Text className="font-mono text-title1 leading-title1 tabular-nums">{whole(total.kcal)}</Text>
-					<Text variant="data">kcal</Text>
-				</View>
-				{total.kcal > 0 ? <Text variant="data">{macros(total)}</Text> : null}
-				{usual === null ? null : <Text variant="data">usually {kcal(usual)}</Text>}
+				<Text variant="title">{kcal(total.kcal)}</Text>
+				{usual === null ? null : <Text variant="data">usually {whole(usual)}</Text>}
 			</View>
 			<View className="items-end gap-2xs">
-				<Text className="font-mono text-title3 leading-title3 tabular-nums">{litres(total.waterMl)}</Text>
-				<Text variant="data">water</Text>
+				<Text variant="line">{litres(total.waterMl)} water</Text>
 				<View>
 					<TextAction onPress={onGlass}>+ 250 ml</TextAction>
 				</View>
@@ -134,15 +123,13 @@ function Totals({ total, usual, onGlass }) {
 	)
 }
 
-function summary(foods, from, day) {
-	const byDay = foodDays(foods)
-	const eaten = foods.filter((item) => item.day === day)
+// Water is the figure at the top; a row for every glass would say it twice.
+function summary(foods, day) {
+	const today = foods.filter((item) => item.day === day)
 	return {
-		eaten,
-		total: foodTotals(eaten),
-		usual: usualKcal(byDay, day),
-		// A day with no calories logged is a gap, not a fast.
-		bars: axisOf(from, day).map((one) => Math.round(byDay.get(one)?.kcal ?? 0) || null),
+		eaten: today.filter((item) => item.waterMl === 0),
+		total: foodTotals(today),
+		usual: usualKcal(foodDays(foods), day),
 	}
 }
 

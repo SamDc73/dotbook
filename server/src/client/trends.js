@@ -222,7 +222,8 @@ function screenTotal(axis, rollups) {
 function topQuantities(items) {
 	const byName = new Map()
 	for (const item of items) {
-		if (item.qty === null) continue
+		// Water has its own series, summed whatever it was written in.
+		if (item.qty === null || item.name === "water") continue
 		if (!byName.has(item.name)) byName.set(item.name, { days: new Set(), units: new Map() })
 		const stat = byName.get(item.name)
 		stat.days.add(item.day)
