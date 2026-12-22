@@ -26,13 +26,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: bun install --frozen-lockfile
-      # The tag is the version name; the run number is the version code, which must only grow.
+      # The tag is the version name; the run number + 100 is the version code, which must
+      # only grow (a build made by hand went out as 101).
       - name: Version
         working-directory: app
         run: |
           version="${GITHUB_REF_NAME#v}"
           [ "$GITHUB_REF_TYPE" = tag ] || version="0.0.${{ github.run_number }}"
-          jq --arg v "$version" --argjson c ${{ github.run_number }} \
+          jq --arg v "$version" --argjson c $((${{ github.run_number }} + 100)) \
             '.expo.version = $v | .expo.android.versionCode = $c' app.json > app.json.new && mv app.json.new app.json
       - run: bunx expo prebuild --platform android --no-install
         working-directory: app
