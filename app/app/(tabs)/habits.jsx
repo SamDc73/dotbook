@@ -7,6 +7,8 @@ import { DayHeader, HabitCells } from "../../components/HabitGrid"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { Input } from "../../components/ui/Input"
+import { Panel } from "../../components/ui/Panel"
+import { PRESS_ROW } from "../../components/ui/press"
 import { Text } from "../../components/ui/Text"
 import { addHabit, cycleTick, grid, habits, removeHabit, restoreHabit } from "../../db/habits"
 import { useLiveQuery } from "../../db/use-live-query"
@@ -71,11 +73,7 @@ export default function Habits() {
 	}
 
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
+		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Habits" lede="Tap a day to mark it kept, broken or unknown" />
 			<ScrollView className="flex-1" contentContainerClassName="p-md" keyboardShouldPersistTaps="handled">
 				{list.length === 0 ? (
@@ -83,7 +81,7 @@ export default function Habits() {
 						No habits yet. Name one below — "meditate", "no sugar". A day is kept or broken.
 					</Text>
 				) : (
-					<View className="flex-row overflow-hidden rounded-md border border-outline-variant bg-surface shadow-panel">
+					<Panel flush className="flex-row">
 						<View className="w-habitname border-r border-outline-variant">
 							<View className="h-cell" />
 							{list.map((habit) => (
@@ -104,7 +102,7 @@ export default function Habits() {
 								))}
 							</View>
 						</ScrollView>
-					</View>
+					</Panel>
 				)}
 				{why ? <Reasoning why={why} onDismiss={dismissWhy} /> : null}
 			</ScrollView>
@@ -114,7 +112,7 @@ export default function Habits() {
 					onChangeText={setName}
 					onSubmitEditing={add}
 					submitBehavior="submit"
-					placeholder="meditate"
+					placeholder="New habit"
 				/>
 			</View>
 		</KeyboardAvoidingView>
@@ -127,7 +125,7 @@ function NameCell({ habit, onRemove }) {
 		onRemove(habit)
 	}
 	return (
-		<Pressable onLongPress={remove} className="h-cell justify-center px-sm active:bg-surface-container">
+		<Pressable onLongPress={remove} className={`h-cell justify-center px-sm ${PRESS_ROW}`}>
 			<Text variant="line" numberOfLines={1}>
 				{habit.name}
 			</Text>

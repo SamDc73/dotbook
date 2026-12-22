@@ -3,6 +3,7 @@ import X from "lucide-react-native/icons/x"
 import { memo } from "react"
 import { Pressable, View } from "react-native"
 import { Icon } from "./ui/Icon"
+import { PRESS_ROW } from "./ui/press"
 import { Text } from "./ui/Text"
 
 // The uHabits list, yes/no only: one row per habit, one square cell per day,
@@ -65,7 +66,7 @@ function Cell({ habit, cell, onTap, onHold }) {
 			onPress={tap}
 			onLongPress={hold}
 			accessibilityLabel={`${habit.name} · ${cell.weekday} ${cell.number} · ${WORD[state]}`}
-			className={`h-cell w-cell items-center justify-center active:bg-surface-container ${proposed ? "rounded-sm border border-dashed border-tertiary-line" : ""}`}
+			className={`h-cell w-cell items-center justify-center ${PRESS_ROW} ${proposed ? "rounded-sm border border-dashed border-tertiary-line" : ""}`}
 		>
 			<Glyph state={state} proposed={proposed} />
 		</Pressable>

@@ -12,4 +12,7 @@ export function shiftDay(day, delta) {
 	return format(addDays(parseISO(day), delta), "yyyy-MM-dd")
 }
 
-export { dayLabel } from "./format"
+/** The picked day, or null for today: picking today means following it past midnight. */
+export function followToday(day) {
+	return day === today() ? null : day
+}

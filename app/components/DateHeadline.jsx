@@ -2,19 +2,19 @@ import { addDays, differenceInCalendarDays, format, getDayOfYear, getISOWeek, pa
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import { useState } from "react"
-import { Platform, Pressable, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { today } from "../lib/day"
-import { Icon } from "./ui/Icon"
+import { useWide } from "../lib/wide"
+import { IconButton } from "./ui/IconButton"
+import { PRESS_ROW } from "./ui/press"
 import { Text } from "./ui/Text"
 
-// The template's "Date headline": one Fraunces line, a mono sub-line, and
-// almost nothing else. Moving between days is a gesture, not a button: swipe on
-// touch, ← / → on a keyboard (see use-day-nav.js), chevrons that only exist
-// while a mouse hovers here, and a tap on the date itself opens the week —
-// seven days and Today — for a jump further than one.
+// Days change by swipe, ← / → or a tap on the date, which opens the week. The
+// chevrons are for a mouse, and only where they fit without moving the title.
 export function DateHeadline({ day, section = null, onShift, onPick, children = null }) {
 	const [hovered, setHovered] = useState(false)
 	const [open, setOpen] = useState(false)
+	const wide = useWide()
 	const date = parseISO(day)
 
 	function toggle() {
@@ -39,12 +39,14 @@ export function DateHeadline({ day, section = null, onShift, onPick, children = 
 					accessibilityLabel="Pick a day"
 				>
 					<Text variant="title">{format(date, "EEEE d MMMM")}</Text>
-					<Text variant="eyebrow">{subline(date, day, section)}</Text>
+					<Text variant="eyebrow" className="leading-label">
+						{subline(date, day, section)}
+					</Text>
 				</Pressable>
-				{Platform.OS === "web" && hovered ? (
+				{wide && hovered ? (
 					<View className="flex-row gap-2xs">
-						<Chevron glyph={ChevronLeft} label="Previous day" onPress={() => onShift(-1)} />
-						<Chevron glyph={ChevronRight} label="Next day" onPress={() => onShift(1)} />
+						<IconButton as={ChevronLeft} label="Previous day" onPress={() => onShift(-1)} />
+						<IconButton as={ChevronRight} label="Next day" onPress={() => onShift(1)} />
 					</View>
 				) : null}
 				{children}
@@ -70,14 +72,6 @@ function relative(day) {
 	return `in ${delta} days`
 }
 
-function Chevron({ glyph, label, onPress }) {
-	return (
-		<Pressable onPress={onPress} className="rounded-full p-xs active:bg-surface-container" accessibilityLabel={label}>
-			<Icon as={glyph} className="text-on-surface-variant" />
-		</Pressable>
-	)
-}
-
 // The week the day is in, Monday first, plus a way back to today.
 function Week({ day, onPick }) {
 	const monday = startOfISOWeek(parseISO(day))
@@ -93,7 +87,7 @@ function Week({ day, onPick }) {
 					className={
 						one === day
 							? "flex-1 items-center rounded-item bg-primary py-2xs"
-							: "flex-1 items-center rounded-item py-2xs active:bg-surface-container"
+							: `flex-1 items-center rounded-item py-2xs ${PRESS_ROW}`
 					}
 				>
 					<Text variant="eyebrow" className={one === day ? "text-on-primary" : undefined}>
@@ -105,7 +99,7 @@ function Week({ day, onPick }) {
 				</Pressable>
 			))}
 			{day === now ? null : (
-				<Pressable onPress={() => onPick(now)} className="rounded-item px-sm py-xs active:bg-surface-container">
+				<Pressable onPress={() => onPick(now)} className={`rounded-item px-sm py-xs ${PRESS_ROW}`}>
 					<Text variant="eyebrow" className="text-primary">
 						Today
 					</Text>

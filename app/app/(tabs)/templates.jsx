@@ -13,7 +13,9 @@ import { ScreenHeader } from "../../components/ScreenHeader"
 import { TemplateForm } from "../../components/TemplateForm"
 import { Badge } from "../../components/ui/Badge"
 import { Icon } from "../../components/ui/Icon"
+import { IconButton } from "../../components/ui/IconButton"
 import { Panel } from "../../components/ui/Panel"
+import { PRESS_INK, PRESS_ROW } from "../../components/ui/press"
 import { Text } from "../../components/ui/Text"
 import { addReminder, remindersFor, removeReminder, restoreReminder } from "../../db/reminders"
 import { addVersion, createTemplate, decline, overview, promote } from "../../db/templates"
@@ -84,20 +86,14 @@ export default function Templates() {
 	}
 
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
+		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader
 				title={selected ? selected.name : "Templates"}
 				lede={selected ? "Versions, newest first — history does not move" : "Log once, retype nothing"}
 				onBack={selected ? back : null}
 			>
 				{adding ? null : (
-					<Pressable onPress={open} className="rounded-full p-xs active:bg-surface-container" accessibilityLabel="Add">
-						<Icon as={Plus} className="text-primary" />
-					</Pressable>
+					<IconButton as={Plus} label="Add" onPress={open} className="-mr-xs" iconClassName="text-primary" />
 				)}
 			</ScreenHeader>
 
@@ -145,7 +141,7 @@ export default function Templates() {
 						) : (
 							<Pressable
 								onPress={() => setRemindingId(selected.id)}
-								className="flex-row items-center gap-xs self-start rounded-item py-2xs active:bg-surface-container"
+								className={`flex-row items-center gap-xs self-start py-2xs ${PRESS_INK}`}
 								accessibilityLabel="Add reminder"
 							>
 								<Icon as={Bell} className="text-primary" />
@@ -168,7 +164,7 @@ function TemplateRow({ template, first, onPress }) {
 	return (
 		<Pressable
 			onPress={press}
-			className={`flex-row items-center gap-sm px-md py-sm active:bg-surface-container ${first ? "" : "border-t border-outline-variant"}`}
+			className={`flex-row items-center gap-sm px-md py-sm ${PRESS_ROW} ${first ? "" : "border-t border-outline-variant"}`}
 		>
 			<Text variant="line" className="flex-1">
 				{template.name}
@@ -219,13 +215,7 @@ function ReminderRow({ reminder, onRemove }) {
 			<Text variant="mono" className="flex-1 text-on-surface">
 				{parts.join(" · ")}
 			</Text>
-			<Pressable
-				onPress={remove}
-				className="rounded-full p-2xs active:bg-surface-container"
-				accessibilityLabel="Remove"
-			>
-				<Icon as={X} className="text-on-surface-variant" />
-			</Pressable>
+			<IconButton as={X} label="Remove" onPress={remove} className="-my-2xs -mr-xs" />
 		</View>
 	)
 }

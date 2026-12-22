@@ -11,7 +11,7 @@ import { TextClassContext } from "./textClass"
 // transparent unless outlined, so all of them stand the same height.
 
 const buttonVariants = cva(
-	"flex-row items-center justify-center gap-xs rounded-full border border-transparent active:opacity-80",
+	"flex-row items-center justify-center gap-xs rounded-full border border-transparent hover:opacity-90 active:opacity-80",
 	{
 		variants: {
 			variant: {

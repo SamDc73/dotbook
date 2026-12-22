@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { ScreenHeader } from "../components/ScreenHeader"
 import { Button } from "../components/ui/Button"
-import { Input } from "../components/ui/Input"
+import { Field } from "../components/ui/Field"
 import { Panel } from "../components/ui/Panel"
 import { Text } from "../components/ui/Text"
 import { account, logIn } from "../sync/account"
@@ -70,6 +70,8 @@ export default function Login() {
 							onChangeText={setUrl}
 							placeholder="https://life.example.com"
 							keyboardType="url"
+							autoCapitalize="none"
+							autoCorrect={false}
 							textContentType="URL"
 						/>
 					)}
@@ -79,12 +81,16 @@ export default function Login() {
 						onChangeText={setUsername}
 						textContentType="username"
 						autoComplete="username"
+						autoCapitalize="none"
+						autoCorrect={false}
 					/>
 					<Field
 						label="Password"
 						value={password}
 						onChangeText={setPassword}
 						secureTextEntry
+						autoCapitalize="none"
+						autoCorrect={false}
 						textContentType="password"
 						autoComplete="current-password"
 						returnKeyType="go"
@@ -105,17 +111,6 @@ export default function Login() {
 					</View>
 				</Panel>
 			</ScrollView>
-		</View>
-	)
-}
-
-function Field({ label, ...input }) {
-	return (
-		<View className="gap-2xs">
-			<Text variant="label" className="text-on-surface-variant">
-				{label}
-			</Text>
-			<Input autoCapitalize="none" autoCorrect={false} {...input} />
 		</View>
 	)
 }

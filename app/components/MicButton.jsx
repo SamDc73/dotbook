@@ -1,9 +1,8 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition"
 import Mic from "lucide-react-native/icons/mic"
 import { useRef, useState } from "react"
-import { Pressable } from "react-native"
 import { available, startListening, stopListening } from "../voice/recognizer"
-import { Icon } from "./ui/Icon"
+import { IconButton } from "./ui/IconButton"
 
 // Tap to start, tap to stop. Not hold-to-talk: the recognizer ends on its own
 // after the final result, and a release outside the button is not reliably
@@ -42,12 +41,12 @@ export function MicButton({ onTranscript, onDone }) {
 	}
 
 	return (
-		<Pressable
+		<IconButton
+			as={Mic}
+			label={listening ? "Stop recording" : "Record a voice note"}
 			onPress={toggle}
-			className={listening ? "rounded-full bg-error-container p-xs" : "rounded-full p-xs"}
-			accessibilityLabel={listening ? "Stop recording" : "Record a voice note"}
-		>
-			<Icon as={Mic} className={listening ? "text-on-error-container" : "text-outline"} />
-		</Pressable>
+			className={listening ? "-my-xs -mr-xs bg-error-container" : "-my-xs -mr-xs"}
+			iconClassName={listening ? "text-on-error-container" : "text-outline"}
+		/>
 	)
 }

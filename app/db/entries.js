@@ -1,6 +1,5 @@
-import { extractItems, lineKind, localDay, parseLineTime, typedOn } from "@dotbook/core/parse"
+import { extractItems, lineKind, parseLineTime, typedOn } from "@dotbook/core/parse"
 import { uuidv7 } from "uuidv7"
-import { clock } from "../lib/format"
 import { insertRow, updateRow } from "./sync"
 import { recordUse } from "./templates"
 
@@ -92,17 +91,6 @@ export async function updateEntryText(db, id, text, day) {
 	}
 	await updateRow(db, "entries", { id }, changes)
 	await annotate(db, id, parsed)
-}
-
-// A line typed today without a time is stamped with the current one — the time
-// is the bullet, so every line gets one. Written into the text itself, exactly
-// as if typed, so the row stays a plain line; `stampedAt` remembers the app did
-// it (kept, not shown). Other days and `/` commands are left alone.
-export function stampedNow(text, day, now = Date.now()) {
-	if (text.startsWith("/") || day !== localDay(now) || parseLineTime(text, day, now).timeText !== "") {
-		return { text, stampedAt: null }
-	}
-	return { text: `${clock(now)} ${text}`, stampedAt: now }
 }
 
 // "Did it?" — a plan line becomes a log line when you confirm what happened.

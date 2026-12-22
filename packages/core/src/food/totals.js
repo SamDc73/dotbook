@@ -5,9 +5,14 @@ const SUMMED = ["kcal", "protein", "fat", "carbs", "waterMl"]
 // Fewer logged days than this say nothing about what is usual.
 const MIN_USUAL_DAYS = 3
 
-/** `{ kcal, protein, fat, carbs, waterMl }` over `items` (foodsBetween). */
+/**
+ * `{ kcal, protein, fat, carbs, waterMl }` over `items` (foodsBetween), each food
+ * counted as the whole number it is shown as, so a list adds up to its total.
+ */
 export function foodTotals(items) {
-	return Object.fromEntries(SUMMED.map((key) => [key, items.reduce((sum, item) => sum + (item[key] ?? 0), 0)]))
+	return Object.fromEntries(
+		SUMMED.map((key) => [key, items.reduce((sum, item) => sum + Math.round(item[key] ?? 0), 0)])
+	)
 }
 
 /** @returns {Map<string, ReturnType<typeof foodTotals>>} each day that has any food or water */

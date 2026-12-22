@@ -46,7 +46,7 @@ export function Badge({ variant, caps = false, className, children, onPress, ...
 	return (
 		<Box
 			onPress={onPress}
-			className={cn(badgeVariants({ variant }), onPress ? "active:opacity-80" : null, className)}
+			className={cn(badgeVariants({ variant }), onPress ? "hover:opacity-90 active:opacity-80" : null, className)}
 			{...props}
 		>
 			<Text className={labelVariants({ variant, caps })}>{children}</Text>

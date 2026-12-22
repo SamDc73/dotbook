@@ -1,5 +1,6 @@
 import { parseCommand, parseLineTime, parseTodo, todoIntent } from "@dotbook/core/parse"
-import { addEntry, stampedNow } from "./entries"
+import { stampedNow } from "../lib/stampedNow"
+import { addEntry } from "./entries"
 import { startTimer } from "./timers"
 import { activeTodoId, addTodo, applyTodoIntent, openTodosBrief } from "./todos"
 

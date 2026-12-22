@@ -12,7 +12,7 @@ export default function Settings() {
 	const insets = useSafeAreaInsets()
 
 	return (
-		<View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Settings" lede="Where the server is, what the phone reports, and your data" />
 			<ScrollView contentContainerClassName="gap-md p-md">
 				<Panel eyebrow="Server">

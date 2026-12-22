@@ -43,8 +43,8 @@ const TEXT = [
 ]
 const LEADING = [...TEXT, "button"]
 const RADIUS = ["xs", "sm", "md", "lg", "xl", "chip", "item"]
-const FONT = ["display", "display-medium", "body", "body-medium", "body-semibold", "mono", "mono-regular"]
-const TRACKING = ["caps"]
+const FONT = ["display-medium", "body", "body-medium", "body-semibold", "mono", "mono-regular"]
+const TRACKING = ["caps", "title"]
 const SHADOW = ["panel"]
 
 const twMerge = extendTailwindMerge({

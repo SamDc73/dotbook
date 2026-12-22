@@ -33,9 +33,9 @@ export default function Trends() {
 	const comparisons = comparisonRows(series)
 
 	return (
-		<View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Trends" lede="Moved together, not caused">
-				<View className="flex-row gap-xs pb-2xs">
+				<View className="flex-row gap-xs pt-xs">
 					{WINDOWS.map((option) => (
 						<Badge
 							key={option}

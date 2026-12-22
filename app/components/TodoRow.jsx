@@ -7,22 +7,11 @@ import { tap } from "../lib/haptics"
 import { asTyped, whenParts } from "../lib/todoWhen"
 import { TodoInput } from "./TodoInput"
 import { Icon } from "./ui/Icon"
+import { HIT_SLOP, PRESS_INK } from "./ui/press"
 import { Text } from "./ui/Text"
 
-// One todo on the Todos screen, and nothing it does not need: a ring, the
-// words, and one quiet line saying when — only when there is a when.
-//
-//   tap the ring    done. It checks and the words strike for a beat before the
-//                   row goes: the small finish is the reward (Amabile &
-//                   Kramer's progress principle), the undo bar what makes it
-//                   safe to be quick
-//   tap the words   edit — the todo typed out again, read again on Enter
-//   hold it         trash, with the same undo
-//   tap a #tag      show only that tag
-//
-// Shape carries the state — an empty ring open, a checked ring done, a dashed
-// ring trashed — so it survives with colour removed. Memoised: it sits in a
-// list, keyed by id and date, so a repeat that moves on is a fresh row.
+// Tap the ring to finish, the words to edit, a #tag to filter; hold to trash.
+// The strike shows for a beat before the row goes.
 const FINISH_MS = 350
 
 export const TodoRow = memo(function TodoRow({ todo, today, editing, onClose, onEdit, onSave, onCancel, onTag }) {
@@ -66,13 +55,15 @@ export const TodoRow = memo(function TodoRow({ todo, today, editing, onClose, on
 				onPress={finish}
 				onLongPress={trash}
 				disabled={!open}
+				hitSlop={HIT_SLOP}
+				className={PRESS_INK}
 				accessibilityRole="checkbox"
 				accessibilityState={{ checked: !open }}
 				accessibilityLabel={`Done: ${todo.text}`}
 			>
 				<Icon as={glyphOf(todo.status, finishing)} className={open ? "text-outline" : "text-success"} />
 			</Pressable>
-			<Pressable onPress={edit} onLongPress={trash} disabled={!open} className="flex-1 gap-3xs">
+			<Pressable onPress={edit} onLongPress={trash} disabled={!open} className={`flex-1 gap-3xs ${PRESS_INK}`}>
 				<Words text={todo.text} struck={!open} onTag={onTag} />
 				{late || rest ? (
 					<Text variant="data">

@@ -11,8 +11,11 @@ const StyledIcon = styled(Platform.OS === "web" ? BoxedGlyph : Glyph, {
 	className: { target: "style", nativeStyleMapping: { color: "color", width: "size", height: "size" } },
 })
 
+// One line weight for every icon, ours and lucide's.
+const STROKE = 1.6
+
 export function Icon({ className, ...props }) {
-	return <StyledIcon className={cn("h-icon w-icon", className)} {...props} />
+	return <StyledIcon strokeWidth={STROKE} className={cn("h-icon w-icon", className)} {...props} />
 }
 
 function Glyph({ as: Drawing, ...props }) {

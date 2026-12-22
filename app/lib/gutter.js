@@ -1,12 +1,11 @@
-// The classes that give a log row its own segment of the gutter: the hour's
-// tint for a timed line, the hairline colour for everything else (untimed
-// lines, todos, the composer). Rows draw the drift themselves, so it stops
-// where the rows stop. The 24 `border-hour-XX` utilities are safelisted in
-// global.css.
+// The hour's tint tokens are safelisted in global.css.
 
-/** @param {string|null} hour  zero-padded local hour, or null */
-export function gutter(hour) {
-	return hour === null || hour === undefined
-		? "border-l-2 border-outline-variant pl-md"
-		: `border-l-2 border-hour-${hour} pl-md`
+/** The zero-padded local hour an instant falls in, or null. */
+export function hourOf(ts) {
+	return ts === null ? null : String(new Date(ts).getHours()).padStart(2, "0")
+}
+
+/** @param {number|null} ts  the row's moment; null draws the plain hairline */
+export function gutter(ts) {
+	return ts === null ? "border-l-2 border-outline-variant pl-md" : `border-l-2 border-hour-${hourOf(ts)} pl-md`
 }

@@ -12,6 +12,11 @@ export function clock(ts) {
 	return format(ts, "h:mm aaa")
 }
 
+/** A clock as wide as the widest one, so a column of mono times and the text after it line up. */
+export function clockColumn(ts) {
+	return clock(ts).padStart(8)
+}
+
 /** A clock for a wall time given as hour and minute (a reminder's `09:00`, a rule's parts). */
 export function clockAt(hour, minute) {
 	return clock(new Date(2000, 0, 1, hour, minute))

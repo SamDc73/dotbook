@@ -118,14 +118,15 @@ export default function Todos() {
 	}
 
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
+		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Todos" lede={progress(left, doneToday)}>
 				{tag !== null ? (
-					<Badge variant="primary" onPress={clearTag} accessibilityLabel={`Show all, not only #${tag}`}>
+					<Badge
+						className="mt-xs"
+						variant="primary"
+						onPress={clearTag}
+						accessibilityLabel={`Show all, not only #${tag}`}
+					>
 						#{tag} ×
 					</Badge>
 				) : null}
@@ -168,9 +169,9 @@ function tagged(todo, name) {
 	return extractTags(todo.text).some((item) => item.name === name)
 }
 
-// `3 left today · 2 done`, `Today is clear · 4 done` — nothing when there is nothing to count.
+// `3 left today · 2 done`, `Today is clear · 4 done`.
 function progress(left, done) {
-	if (left === 0 && done === 0) return null
+	if (left === 0 && done === 0) return "Nothing due today"
 	if (left === 0) return `Today is clear · ${done} done`
 	if (done === 0) return `${left} left today`
 	return `${left} left today · ${done} done`

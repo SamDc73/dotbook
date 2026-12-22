@@ -4,7 +4,8 @@ import { View } from "react-native"
 import { today } from "../lib/day"
 import { Badge } from "./ui/Badge"
 import { Button } from "./ui/Button"
-import { Input } from "./ui/Input"
+import { Field } from "./ui/Field"
+import { Panel } from "./ui/Panel"
 import { Text } from "./ui/Text"
 
 const STYLES = ["notify", "alarm"]
@@ -30,7 +31,7 @@ export function ReminderForm({ onSubmit, onCancel }) {
 	}
 
 	return (
-		<View className="gap-sm rounded-md border border-outline-variant bg-surface p-md">
+		<Panel>
 			<Field label="Time" value={at} onChangeText={setAt} placeholder="9:00 am" autoFocus />
 			<Field
 				label="Second nudge after (minutes, optional)"
@@ -54,15 +55,6 @@ export function ReminderForm({ onSubmit, onCancel }) {
 					<Text>Save</Text>
 				</Button>
 			</View>
-		</View>
-	)
-}
-
-function Field({ label, ...input }) {
-	return (
-		<View className="gap-2xs">
-			<Text variant="eyebrow">{label}</Text>
-			<Input {...input} />
-		</View>
+		</Panel>
 	)
 }

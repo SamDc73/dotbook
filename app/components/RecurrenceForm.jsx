@@ -6,6 +6,7 @@ import { clockAt } from "../lib/format"
 import { Badge } from "./ui/Badge"
 import { Button } from "./ui/Button"
 import { Input } from "./ui/Input"
+import { Panel } from "./ui/Panel"
 import { Text } from "./ui/Text"
 
 // "class every Tue/Thu at 14:00" as a form. Its output is the `parts` shape
@@ -53,7 +54,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel, onRemove = nu
 	}
 
 	return (
-		<View className="my-xs gap-sm rounded-md border border-outline-variant bg-surface p-md">
+		<Panel className="my-xs">
 			<Input value={text} onChangeText={setText} placeholder="class" autoFocus />
 
 			<Row label="Every">
@@ -118,7 +119,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel, onRemove = nu
 					<Text>Save</Text>
 				</Button>
 			</View>
-		</View>
+		</Panel>
 	)
 }
 

@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native"
+import { View } from "react-native"
+import { Button } from "../components/ui/Button"
 import { Text } from "../components/ui/Text"
 
 // What the error boundary shows when the database cannot be opened — the
@@ -8,9 +9,9 @@ export function DatabaseError({ error, resetErrorBoundary }) {
 		<View className="flex-1 items-center justify-center gap-sm bg-background px-lg">
 			<Text variant="subheading">Could not open the log</Text>
 			<Text className="text-center text-on-surface-variant">{String(error?.message ?? error)}</Text>
-			<Pressable onPress={resetErrorBoundary} className="rounded-lg bg-primary px-md py-xs" accessibilityRole="button">
-				<Text className="text-on-primary">Try again</Text>
-			</Pressable>
+			<Button onPress={resetErrorBoundary}>
+				<Text>Try again</Text>
+			</Button>
 		</View>
 	)
 }

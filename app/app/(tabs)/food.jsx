@@ -11,12 +11,13 @@ import { TaughtFoods } from "../../components/TaughtFoods"
 import { Input } from "../../components/ui/Input"
 import { Text } from "../../components/ui/Text"
 import { TextAction } from "../../components/ui/TextAction"
-import { addEntry, deleteEntry, stampedNow } from "../../db/entries"
+import { addEntry, deleteEntry } from "../../db/entries"
 import { foodOn } from "../../db/food"
 import { useLiveQuery } from "../../db/use-live-query"
-import { shiftDay, today } from "../../lib/day"
+import { followToday, shiftDay, today } from "../../lib/day"
 import { kcal, litres, whole } from "../../lib/format"
 import { tap } from "../../lib/haptics"
+import { stampedNow } from "../../lib/stampedNow"
 import { offerUndo } from "../../lib/undo"
 import { useDayNav } from "../../lib/use-day-nav"
 import { useToday } from "../../lib/use-today"
@@ -67,11 +68,7 @@ export default function Food() {
 	}
 
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
+		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<DateHeadline day={day} section="food" onShift={shift} onPick={pick} />
 			<ScrollView
 				className="flex-1"
@@ -131,11 +128,6 @@ function summary(foods, day) {
 		total: foodTotals(today),
 		usual: usualKcal(foodDays(foods), day),
 	}
-}
-
-// Picking today means following it, so it rolls over at midnight.
-function followToday(day) {
-	return day === today() ? null : day
 }
 
 function keyOf(item) {

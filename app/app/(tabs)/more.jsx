@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SettingsGlyph, TemplatesGlyph, TrendsGlyph } from "../../components/icons/Glyphs"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { Icon } from "../../components/ui/Icon"
+import { PRESS_ROW } from "../../components/ui/press"
 import { Text } from "../../components/ui/Text"
 
 // The phone's last tab: the places that did not fit in the bar. On wide
@@ -19,13 +20,13 @@ export default function More() {
 	const insets = useSafeAreaInsets()
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-			<ScreenHeader title="More" />
+			<ScreenHeader title="More" lede="Templates, trends and settings" />
 			<View className="px-md">
 				{PLACES.map((place) => (
 					<Pressable
 						key={place.href}
 						onPress={() => router.navigate(place.href)}
-						className="flex-row items-center gap-md border-b border-dashed border-outline-variant py-sm active:bg-surface-container"
+						className={`flex-row items-center gap-md border-b border-dashed border-outline-variant py-sm ${PRESS_ROW}`}
 					>
 						<Icon as={place.glyph} className="text-on-surface-variant" />
 						<View className="flex-1">

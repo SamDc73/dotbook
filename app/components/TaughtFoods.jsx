@@ -25,7 +25,7 @@ export function TaughtFoods() {
 	}
 
 	return (
-		<View className="gap-xs">
+		<View>
 			<TextAction onPress={toggle}>{shown ? "Hide taught foods" : `Taught foods · ${foods.length}`}</TextAction>
 			{shown ? foods.map((food) => <TaughtRow key={food.id} food={food} onForget={forget} />) : null}
 		</View>
@@ -37,7 +37,7 @@ function TaughtRow({ food, onForget }) {
 		onForget(food)
 	}
 	return (
-		<View className="flex-row items-baseline gap-sm">
+		<View className="flex-row items-baseline gap-sm py-xs">
 			<Text variant="line" className="flex-1" numberOfLines={1}>
 				{food.name} → {food.source === "none" ? "not food" : food.label}
 			</Text>

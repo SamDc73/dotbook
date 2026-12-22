@@ -1,11 +1,11 @@
 import { CameraView, useCameraPermissions } from "expo-camera"
 import ScanBarcode from "lucide-react-native/icons/scan-barcode"
 import { useState } from "react"
-import { Modal, Pressable, View } from "react-native"
+import { Modal, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { tap } from "../lib/haptics"
 import { Button } from "./ui/Button"
-import { Icon } from "./ui/Icon"
+import { IconButton } from "./ui/IconButton"
 import { Text } from "./ui/Text"
 
 // Point the camera at a packet. The codes on food, and only those: a QR code
@@ -35,14 +35,7 @@ export function ScanButton({ onScan }) {
 
 	return (
 		<>
-			<Pressable
-				onPress={open}
-				className="rounded-full p-xs active:bg-surface-container"
-				accessibilityRole="button"
-				accessibilityLabel="Scan a barcode"
-			>
-				<Icon as={ScanBarcode} className="text-primary" />
-			</Pressable>
+			<IconButton as={ScanBarcode} label="Scan a barcode" onPress={open} iconClassName="text-primary" />
 			<Modal visible={scanning} animationType="fade" onRequestClose={close}>
 				<View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
 					<View className="flex-1 overflow-hidden">

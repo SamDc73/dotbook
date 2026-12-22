@@ -5,7 +5,7 @@ import { View } from "react-native"
 import { useDb } from "@/db/context"
 import { runCommand } from "../db/commands"
 import { suggestions } from "../db/timers"
-import { clock } from "../lib/format"
+import { clockColumn } from "../lib/format"
 import { gutter } from "../lib/gutter"
 import { tap } from "../lib/haptics"
 import { matchCommands } from "../lib/menu"
@@ -16,15 +16,8 @@ import { MicButton } from "./MicButton"
 import { SlashMenu, TimerSuggestions } from "./SlashMenu"
 import { Text } from "./ui/Text"
 
-// The next line of the log — not a box beneath it. This is the log's last row:
-// the same gutter and grid as a line, a dashed seam above it when there are
-// lines, none below. Where the pill will be sits a ghost pill — a dashed
-// hairline around the current minute, muted — until a time is typed with a
-// body, at which point the pill forms inside the input itself and the ghost
-// steps aside. Enter commits the line above and the row is empty again, focus
-// kept. The `/` menu and the timer's suggestions open UNDER this row, never
-// over the log. Editing an existing line happens in that line's own row
-// (EntryLine), not here.
+// The log's last row, not a box beneath it. The ghost pill is the time this line
+// will get if none is typed; its menus open under it, never over the log.
 const NO_SUGGESTIONS = []
 // The half-typed line survives the app being closed (lib/use-draft.js).
 const DRAFT_KEY = "composer-draft"
@@ -137,33 +130,34 @@ export function Composer({ day, seam = false, onSubmit, onListOpen, inputRef }) 
 	}
 
 	return (
-		<View className={gutter(null)}>
+		<>
 			{seam ? <Seam /> : null}
-			<View className="flex-row items-center gap-sm py-xs">
-				{/* The time this line will get if none is typed — a ghost, not yet a pill. */}
-				{ghost ? (
-					<View className="rounded-chip border border-dashed border-outline-variant px-xs py-3xs">
-						<Text variant="mono" className="text-on-surface-variant">
-							{clock(now)}
-						</Text>
-					</View>
-				) : null}
-				<LineInput
-					ref={inputRef}
-					value={text}
-					day={day}
-					now={now}
-					onChangeText={change}
-					onKeyPress={keyPress}
-					onSubmitEditing={submit}
-					placeholder="7:36 woke up"
-					autoFocus
-				/>
-				<MicButton onTranscript={setText} onDone={heard} />
+			<View className={gutter(null)}>
+				<View className="flex-row items-center gap-sm py-xs">
+					{ghost ? (
+						<View className="-m-px rounded-chip border border-dashed border-outline-variant px-xs py-3xs">
+							<Text variant="mono" className="text-on-surface-variant">
+								{clockColumn(now)}
+							</Text>
+						</View>
+					) : null}
+					<LineInput
+						ref={inputRef}
+						value={text}
+						day={day}
+						now={now}
+						onChangeText={change}
+						onKeyPress={keyPress}
+						onSubmitEditing={submit}
+						placeholder="woke up"
+						autoFocus
+					/>
+					<MicButton onTranscript={setText} onDone={heard} />
+				</View>
+				{menuOpen ? <SlashMenu matches={matches} highlight={index} onPick={pickCommand} /> : null}
+				{timerListOpen ? <TimerSuggestions suggestions={offered} highlight={index} onPick={pickMinutes} /> : null}
 			</View>
-			{menuOpen ? <SlashMenu matches={matches} highlight={index} onPick={pickCommand} /> : null}
-			{timerListOpen ? <TimerSuggestions suggestions={offered} highlight={index} onPick={pickMinutes} /> : null}
-		</View>
+		</>
 	)
 }
 

@@ -1,7 +1,8 @@
 import { parseCommand, parseLineTime, parseTodo, todoIntent } from "@dotbook/core/parse"
 import { api } from "../lib/api"
 import { noteChange } from "../lib/changes"
-import { addEntry, stampedNow } from "./entries.web"
+import { stampedNow } from "../lib/stampedNow"
+import { addEntry } from "./entries.web"
 import { activeTodoId, addTodo, applyTodoIntent, openTodosBrief } from "./todos.web"
 
 // Web twin of db/commands.js. What `/` offers, and what each command does when

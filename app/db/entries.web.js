@@ -1,7 +1,5 @@
-import { localDay, parseLineTime } from "@dotbook/core/parse"
 import { api } from "../lib/api"
 import { noteChange } from "../lib/changes"
-import { clock } from "../lib/format"
 
 // Web twin of db/entries.js: same names, same signatures, the same shapes the
 // screens consume. The `db` the native sibling opens is accepted and ignored —
@@ -40,17 +38,6 @@ export async function updateEntryText(_db, id, text, _day) {
 	// day — the same parse the native sibling runs, on the row's day.
 	await api(`/api/v1/lines/${id}`, { method: "PATCH", body: { text } })
 	noteChange()
-}
-
-// A line typed today without a time is stamped with the current one — the time
-// is the bullet, so every line gets one. Written into the text itself, exactly
-// as if typed, so the row stays a plain line; `stampedAt` remembers the app did
-// it (kept, not shown). Other days and `/` commands are left alone.
-export function stampedNow(text, day, now = Date.now()) {
-	if (text.startsWith("/") || day !== localDay(now) || parseLineTime(text, day, now).timeText !== "") {
-		return { text, stampedAt: null }
-	}
-	return { text: `${clock(now)} ${text}`, stampedAt: now }
 }
 
 // "Did it?" — a plan line becomes a log line when you confirm what happened.

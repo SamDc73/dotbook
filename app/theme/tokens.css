@@ -59,10 +59,11 @@
 	--leading-display1: 4.778rem;
 	/* Uppercase mono — eyebrows and state chips — opened by φ⁻¹ of a tenth. */
 	--tracking-caps: 0.0618em;
+	/* Large type sits loose at its natural spacing. */
+	--tracking-title: -0.02em;
 
 	/* Type — the template's three faces. The names are the families expo-font
 	   registers (see app/_layout.jsx), so one token works on native and web. */
-	--font-display: Fraunces_600SemiBold;
 	--font-display-medium: Fraunces_500Medium;
 	--font-body: InstrumentSans_400Regular;
 	--font-body-medium: InstrumentSans_500Medium;

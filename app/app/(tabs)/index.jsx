@@ -1,11 +1,10 @@
-import { parseLineTime } from "@dotbook/core/parse"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import Clock from "lucide-react-native/icons/clock"
 import List from "lucide-react-native/icons/list"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Pressable, View } from "react-native"
+import { View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { Composer } from "../../components/Composer"
@@ -14,17 +13,17 @@ import { EntryLine } from "../../components/EntryLine"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
 import { LogList } from "../../components/LogList"
 import { TodoLine } from "../../components/TodoLine"
-import { Icon } from "../../components/ui/Icon"
+import { IconButton } from "../../components/ui/IconButton"
 import { addEntry, confirmPlan, deleteEntry, entriesForDay, restoreEntry } from "../../db/entries"
 import { foodOn } from "../../db/food"
 import { materializeDay } from "../../db/recurrences"
 import { abandonTimer, restoreTimer, stopTimer } from "../../db/timers"
 import { closeTodo, mergeTodosIntoLog, reopenTodo, todosForDay } from "../../db/todos"
 import { useLiveQuery } from "../../db/use-live-query"
-import { shiftDay, today } from "../../lib/day"
-import { clock } from "../../lib/format"
+import { followToday, shiftDay, today } from "../../lib/day"
 import { tap } from "../../lib/haptics"
 import Storage from "../../lib/kv"
+import { stampedNow } from "../../lib/stampedNow"
 import { offerUndo } from "../../lib/undo"
 import { useDayNav } from "../../lib/use-day-nav"
 import { useToday } from "../../lib/use-today"
@@ -169,19 +168,15 @@ export default function Today() {
 	)
 
 	return (
-		<KeyboardAvoidingView
-			behavior="padding"
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-		>
+		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<DateHeadline day={day} onShift={shift} onPick={pick}>
-				<Pressable
+				<IconButton
+					as={order === "chronological" ? Clock : List}
+					label={`Order: ${order}`}
 					onPress={toggleOrder}
-					className="rounded-full p-xs active:bg-surface-container"
-					accessibilityLabel={`Order: ${order}`}
-				>
-					<Icon as={order === "chronological" ? Clock : List} className="text-primary" />
-				</Pressable>
+					className="-mr-xs"
+					iconClassName="text-primary"
+				/>
 			</DateHeadline>
 			<View className="flex-1" {...pan.panHandlers}>
 				<LogList
@@ -209,11 +204,6 @@ export default function Today() {
 	)
 }
 
-// Picking today means following it, so it rolls over at midnight.
-function followToday(day) {
-	return day === today() ? null : day
-}
-
 // What nobody has named yet stays off the log: the Food screen asks about it.
 function byEntry(foods) {
 	const groups = new Map()
@@ -226,17 +216,4 @@ function byEntry(foods) {
 // Todos and entries share the list; their ids come from different tables.
 function keyOf(item) {
 	return item.kind === "todo" ? `todo:${item.id}` : item.id
-}
-
-// A line typed today without a time is stamped with the current one — the time
-// is the bullet, so every line gets one. It is written into the text itself,
-// exactly as if it had been typed, so the row stays a plain line; `stampedAt`
-// remembers that the app did it (kept, not shown). Lines for other days and
-// `/` commands are left as they are: "now" means nothing there.
-function stampedNow(text, day) {
-	const now = Date.now()
-	if (text.startsWith("/") || day !== today() || parseLineTime(text, day, now).timeText !== "") {
-		return { text, stampedAt: null }
-	}
-	return { text: `${clock(now)} ${text}`, stampedAt: now }
 }

@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router"
 import { View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SectionBar } from "../../components/SectionBar"
 import { UndoBar } from "../../components/UndoBar"
 import { useWide } from "../../lib/wide"
@@ -39,10 +40,12 @@ const SCENE = { backgroundColor: "transparent" }
 
 // Every screen sits in a reading-width column on wide screens, and the page adds
 // sm to each screen's own md so the gutter is the next step, lg; on a phone it
-// is simply the full width. The undo bar sits at the foot of that column.
+// is simply the full width, and the bar below it keeps the bottom inset.
 function PageWidth({ children }) {
+	const wide = useWide()
+	const insets = useSafeAreaInsets()
 	return (
-		<View className="flex-1 items-center bg-background">
+		<View className="flex-1 items-center bg-background" style={{ paddingBottom: wide ? insets.bottom : 0 }}>
 			<View className="w-full max-w-page flex-1 wide:px-sm">
 				{children}
 				<UndoBar />

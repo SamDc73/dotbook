@@ -6,7 +6,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg"
 // wrapper colours them from a token class — `<Icon as={TodayGlyph}
 // className="text-primary" />` — and nothing here names a colour.
 function glyph(name, children) {
-	function Glyph({ color = "currentColor", size = 24, strokeWidth = 1.6, ...props }) {
+	function Glyph({ color = "currentColor", size = 24, strokeWidth, ...props }) {
 		return (
 			<Svg
 				width={size}
@@ -32,22 +32,11 @@ export const TodayGlyph = glyph("TodayGlyph", [
 	<Path key="lines" d="M3 10h18M8 3v4M16 3v4" />,
 ])
 
-export const PlanGlyph = glyph("PlanGlyph", [
-	<Circle key="face" cx="12" cy="12" r="9" />,
-	<Path key="hands" d="M12 7v5l3 2" />,
-])
-
 export const TodoGlyph = glyph("TodoGlyph", <Path d="M4 7h3M4 12h3M4 17h3M10 7h10M10 12h10M10 17h10" />)
 
 export const HabitGlyph = glyph("HabitGlyph", [
 	<Circle key="ring" cx="12" cy="12" r="9" />,
 	<Path key="tick" d="m8.5 12 2.5 2.5 4.5-5" />,
-])
-
-// lucide's utensils, at the weight of the rest.
-export const FoodGlyph = glyph("FoodGlyph", [
-	<Path key="fork" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20" />,
-	<Path key="knife" d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />,
 ])
 
 export const MoreGlyph = glyph("MoreGlyph", [

@@ -16,6 +16,7 @@ import { useLiveQuery } from "../db/use-live-query"
 import { clockAt } from "../lib/format"
 import { offerUndo } from "../lib/undo"
 import { RecurrenceForm } from "./RecurrenceForm"
+import { PRESS_INK } from "./ui/press"
 import { Text } from "./ui/Text"
 import { TextAction } from "./ui/TextAction"
 
@@ -130,7 +131,7 @@ function RuleRow({ rule, onPress, onLongPress }) {
 		onLongPress(rule)
 	}
 	return (
-		<Pressable onPress={press} onLongPress={longPress} className="gap-3xs py-xs">
+		<Pressable onPress={press} onLongPress={longPress} className={`gap-3xs py-xs ${PRESS_INK}`}>
 			<Text variant="line">{rule.text}</Text>
 			<Text variant="data">
 				{describe(rule)} · {rule.kind}

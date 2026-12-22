@@ -2,7 +2,8 @@ import { useState } from "react"
 import { View } from "react-native"
 import { today } from "../lib/day"
 import { Button } from "./ui/Button"
-import { Input } from "./ui/Input"
+import { Field } from "./ui/Field"
+import { Panel } from "./ui/Panel"
 import { Text } from "./ui/Text"
 
 // One form for both "new template" and "new version": a name is asked only when
@@ -25,7 +26,7 @@ export function TemplateForm({ withName = false, defaultLabel, onSubmit, onCance
 	}
 
 	return (
-		<View className="gap-sm rounded-md border border-outline-variant bg-surface p-md">
+		<Panel>
 			{withName ? <Field label="Name" value={name} onChangeText={setName} placeholder="nootstack" autoFocus /> : null}
 			<Field label="Version" value={label} onChangeText={setLabel} placeholder="1.0" />
 			<Field label="Effective from" value={effectiveFrom} onChangeText={setEffectiveFrom} placeholder="YYYY-MM-DD" />
@@ -44,15 +45,6 @@ export function TemplateForm({ withName = false, defaultLabel, onSubmit, onCance
 					<Text>Save</Text>
 				</Button>
 			</View>
-		</View>
-	)
-}
-
-function Field({ label, ...input }) {
-	return (
-		<View className="gap-2xs">
-			<Text variant="eyebrow">{label}</Text>
-			<Input {...input} />
-		</View>
+		</Panel>
 	)
 }

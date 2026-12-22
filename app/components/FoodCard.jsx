@@ -8,6 +8,7 @@ import { grams, kcal, macros } from "../lib/format"
 import { offerUndo } from "../lib/undo"
 import { ScanButton } from "./ScanButton"
 import { Input } from "./ui/Input"
+import { PRESS_INK } from "./ui/press"
 import { Text } from "./ui/Text"
 import { TextAction } from "./ui/TextAction"
 
@@ -114,7 +115,7 @@ function Choice({ choice, onPick }) {
 		<Pressable
 			onPress={pick}
 			accessibilityRole="button"
-			className="flex-row items-baseline gap-sm rounded-item py-2xs active:bg-surface-container"
+			className={`flex-row items-baseline gap-sm rounded-item py-2xs ${PRESS_INK}`}
 		>
 			<Text variant="line" className="flex-1 text-primary" numberOfLines={1}>
 				{choice.label}

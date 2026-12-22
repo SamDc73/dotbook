@@ -76,6 +76,10 @@ nothing about the web at runtime; the browser check does.
 9. **No text-align class on an `Input`.** NativeWind 5's TextInput maps
    `textAlign` to a prop with a path of `true` and calls `.split` on it: on
    native the screen throws "undefined is not a function".
+10. **A padding class outranks an inline padding**, on every platform. Safe-area insets go
+    in `style` on a box with no padding class for that side, or they do nothing.
+11. **`Text` always sets a colour**, so a `Text` nested in another does not inherit its
+    parent's. Give the nested one the same colour class.
 
 ### No telemetry
 
@@ -243,6 +247,8 @@ a ratio-based system. The rules the screens follow:
   its line height**: a panel or field of body text is `p-md`/`rounded-md`, a chip of
   caption text `rounded-chip`. Buttons are pills, padded across by their font size
   and above and below by √φ ÷ φ² of it; icons are one size, `icon` (√φ).
+- **Edges line up by their glyph, not their box**: an `IconButton` at a screen's or row's
+  edge takes `-mr-xs`/`-ml-xs`. Press and hover come from `components/ui/press.js`.
 - **Wide screens add a step, they do not invent one**: the page's `sm` plus each
   screen's `md` is the `lg` gutter, and the reading column is the rail × φ³.
 - A size with a job (`navitem`, `button-y`, `cell`, `rail` …) is a named token in

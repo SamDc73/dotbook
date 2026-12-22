@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native"
+import { PRESS_ROW } from "./ui/press"
 import { Text } from "./ui/Text"
 
 // `/` at column 0 opens this list — the commands `app/db/commands.js` runs.
@@ -63,7 +64,7 @@ function Row({ selected, lead, hint, onPick }) {
 			className={
 				selected
 					? "flex-row items-baseline gap-sm rounded-item bg-primary-wash px-xs py-2xs"
-					: "flex-row items-baseline gap-sm rounded-item px-xs py-2xs"
+					: `flex-row items-baseline gap-sm rounded-item px-xs py-2xs ${PRESS_ROW}`
 			}
 		>
 			<Text variant="mono" className="text-primary">

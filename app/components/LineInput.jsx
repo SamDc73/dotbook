@@ -3,6 +3,7 @@ import { MarkdownTextInput } from "@expensify/react-native-live-markdown"
 import { styled } from "nativewind"
 import { useState } from "react"
 import { Platform } from "react-native"
+import { hourOf } from "../lib/gutter"
 import { useTokenColour } from "../lib/use-token-colour"
 
 // The one input a line is typed into — the composer's next-line row and a row
@@ -41,7 +42,7 @@ function parser(text) {
 export function LineInput({ value, day, now = Date.now(), selectEnd = false, className, ...props }) {
 	// The pill inside the input takes the typed hour's tokens.
 	const typed = parseLineTime(value, day, now)
-	const hour = String(new Date(typed.tsStart ?? now).getHours()).padStart(2, "0")
+	const hour = hourOf(typed.tsStart ?? now)
 	const markdownStyle = {
 		mentionHere: {
 			color: useTokenColour(`--color-hour-${hour}-on-pill`),
