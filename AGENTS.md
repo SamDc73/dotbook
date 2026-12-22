@@ -80,6 +80,8 @@ nothing about the web at runtime; the browser check does.
     in `style` on a box with no padding class for that side, or they do nothing.
 11. **`Text` always sets a colour**, so a `Text` nested in another does not inherit its
     parent's. Give the nested one the same colour class.
+12. **No token named `--font-mono`, `--font-sans` or `--font-serif`.** NativeWind sets those per
+    platform and wins on Android, silently: the face falls back to the system's.
 
 ### No telemetry
 
@@ -248,7 +250,8 @@ a ratio-based system. The rules the screens follow:
   caption text `rounded-chip`. Buttons are pills, padded across by their font size
   and above and below by √φ ÷ φ² of it; icons are one size, `icon` (√φ).
 - **Edges line up by their glyph, not their box**: an `IconButton` at a screen's or row's
-  edge takes `-mr-xs`/`-ml-xs`. Press and hover come from `components/ui/press.js`.
+  edge takes `-mr-xs`/`-ml-xs`. In a baseline row it is `self-center`: Android ignores a
+  negative top margin on `self-start` there. Press and hover come from `components/ui/press.js`.
 - **Wide screens add a step, they do not invent one**: the page's `sm` plus each
   screen's `md` is the `lg` gutter, and the reading column is the rail × φ³.
 - A size with a job (`navitem`, `button-y`, `cell`, `rail` …) is a named token in

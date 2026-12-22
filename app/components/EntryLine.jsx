@@ -124,7 +124,7 @@ export const EntryLine = memo(function EntryLine({
 						as={hasReminder ? BellRing : Bell}
 						label={hasReminder ? "Remove reminder" : "Remind me at this time"}
 						onPress={bell}
-						className="-my-xs -mr-xs self-start"
+						className="-my-xs -mr-xs self-center"
 						iconClassName={hasReminder ? "text-primary" : "text-outline"}
 					/>
 				) : null}

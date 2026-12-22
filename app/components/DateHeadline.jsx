@@ -27,30 +27,25 @@ export function DateHeadline({ day, section = null, onShift, onPick, children = 
 
 	return (
 		<View
-			className="border-b border-outline-variant px-md pt-sm pb-sm wide:pt-lg"
+			className="gap-2xs border-b border-outline-variant px-md pt-sm pb-sm wide:pt-lg"
 			onPointerEnter={() => setHovered(true)}
 			onPointerLeave={() => setHovered(false)}
 		>
-			<View className="flex-row items-start gap-sm">
-				<Pressable
-					onPress={toggle}
-					className="flex-1 gap-2xs"
-					accessibilityRole="button"
-					accessibilityLabel="Pick a day"
-				>
+			<View className="flex-row items-center gap-sm">
+				<Pressable onPress={toggle} className="flex-1" accessibilityRole="button" accessibilityLabel="Pick a day">
 					<Text variant="title">{format(date, "EEEE d MMMM")}</Text>
-					<Text variant="eyebrow" className="leading-label">
-						{subline(date, day, section)}
-					</Text>
 				</Pressable>
 				{wide && hovered ? (
-					<View className="flex-row gap-2xs">
+					<View className="-my-xs flex-row gap-2xs">
 						<IconButton as={ChevronLeft} label="Previous day" onPress={() => onShift(-1)} />
 						<IconButton as={ChevronRight} label="Next day" onPress={() => onShift(1)} />
 					</View>
 				) : null}
 				{children}
 			</View>
+			<Text variant="eyebrow" className="leading-label" onPress={toggle}>
+				{subline(date, day, section)}
+			</Text>
 			{open ? <Week day={day} onPick={pick} /> : null}
 		</View>
 	)
@@ -78,7 +73,7 @@ function Week({ day, onPick }) {
 	const days = Array.from({ length: 7 }, (_, i) => format(addDays(monday, i), "yyyy-MM-dd"))
 	const now = today()
 	return (
-		<View className="flex-row items-center gap-2xs pt-sm">
+		<View className="flex-row items-center gap-2xs pt-xs">
 			{days.map((one) => (
 				<Pressable
 					key={one}

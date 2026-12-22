@@ -121,12 +121,7 @@ export default function Todos() {
 		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Todos" lede={progress(left, doneToday)}>
 				{tag !== null ? (
-					<Badge
-						className="mt-xs"
-						variant="primary"
-						onPress={clearTag}
-						accessibilityLabel={`Show all, not only #${tag}`}
-					>
+					<Badge variant="primary" onPress={clearTag} accessibilityLabel={`Show all, not only #${tag}`}>
 						#{tag} ×
 					</Badge>
 				) : null}

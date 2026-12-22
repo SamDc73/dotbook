@@ -25,7 +25,7 @@ const badgeVariants = cva("self-start flex-row items-center gap-3xs rounded-chip
 	defaultVariants: { variant: "primary" },
 })
 
-const labelVariants = cva("font-mono text-caption leading-caption", {
+const labelVariants = cva("font-mono-medium text-caption leading-caption", {
 	variants: {
 		variant: {
 			primary: "text-primary",

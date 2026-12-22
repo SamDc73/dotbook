@@ -68,7 +68,7 @@
 	--font-body: InstrumentSans_400Regular;
 	--font-body-medium: InstrumentSans_500Medium;
 	--font-body-semibold: InstrumentSans_600SemiBold;
-	--font-mono: IBMPlexMono_500Medium;
+	--font-mono-medium: IBMPlexMono_500Medium;
 	--font-mono-regular: IBMPlexMono_400Regular;
 
 	/* Radius — a box turns its corner at the size of the text it holds divided by

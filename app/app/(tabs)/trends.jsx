@@ -35,7 +35,7 @@ export default function Trends() {
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="Trends" lede="Moved together, not caused">
-				<View className="flex-row gap-xs pt-xs">
+				<View className="flex-row gap-xs">
 					{WINDOWS.map((option) => (
 						<Badge
 							key={option}

@@ -174,7 +174,7 @@ export default function Today() {
 					as={order === "chronological" ? Clock : List}
 					label={`Order: ${order}`}
 					onPress={toggleOrder}
-					className="-mr-xs"
+					className="-my-xs -mr-xs"
 					iconClassName="text-primary"
 				/>
 			</DateHeadline>

@@ -23,13 +23,13 @@ export function DayHeader({ days, today }) {
 				<View key={day.day} className="h-cell w-cell items-center justify-center">
 					<Text
 						variant="caption"
-						className={day.day === today ? "font-mono text-primary" : "font-mono text-on-surface-variant"}
+						className={day.day === today ? "font-mono-medium text-primary" : "font-mono-medium text-on-surface-variant"}
 					>
 						{day.weekday}
 					</Text>
 					<Text
 						variant="caption"
-						className={day.day === today ? "font-mono text-primary" : "font-mono text-on-surface-variant"}
+						className={day.day === today ? "font-mono-medium text-primary" : "font-mono-medium text-on-surface-variant"}
 					>
 						{day.number}
 					</Text>

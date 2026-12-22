@@ -93,7 +93,7 @@ export default function Templates() {
 				onBack={selected ? back : null}
 			>
 				{adding ? null : (
-					<IconButton as={Plus} label="Add" onPress={open} className="-mr-xs" iconClassName="text-primary" />
+					<IconButton as={Plus} label="Add" onPress={open} className="-my-xs -mr-xs" iconClassName="text-primary" />
 				)}
 			</ScreenHeader>
 
