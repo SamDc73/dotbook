@@ -4,7 +4,7 @@
 // over the classifier's proposal exactly as a tap does. Which tick counts is
 // `effectiveTick` from @dotbook/core/habits, so phone and server agree.
 
-import { effectiveTick } from "@dotbook/core/habits"
+import { amountText, effectiveTick, fitsHabit } from "@dotbook/core/habits"
 import { uuidv7 } from "uuidv7"
 import { publish, publishUpdate } from "../sync/publish.js"
 
@@ -12,7 +12,7 @@ export function habits(db) {
 	return db.all("SELECT * FROM habits WHERE deleted_at IS NULL ORDER BY created_at")
 }
 
-async function liveHabit(db, id) {
+export async function liveHabit(db, id) {
 	const habit = await db.get("SELECT * FROM habits WHERE id = ? AND deleted_at IS NULL", [id])
 	if (!habit) {
 		throw new Error(`No habit with id ${id} — list the habits again for current ids.`)
@@ -20,9 +20,19 @@ async function liveHabit(db, id) {
 	return habit
 }
 
-/** A habit is its name and nothing else — the words say which way it goes. @returns the new row */
-export async function addHabit(db, groupId, { name }) {
-	const row = { id: uuidv7(), name: name.trim(), created_at: Date.now(), deleted_at: null }
+/**
+ * Answered yes or no; with a `unit` ('' for none) as a number; with `words`, a
+ * list lowest first, in those. @returns the new row
+ */
+export async function addHabit(db, groupId, { name, unit = null, words = null }) {
+	const row = {
+		id: uuidv7(),
+		name: name.trim(),
+		unit,
+		words: words && JSON.stringify(words),
+		created_at: Date.now(),
+		deleted_at: null,
+	}
 	await publish(db, groupId, "habits", [row])
 	return row
 }
@@ -35,12 +45,16 @@ export async function removeHabit(db, groupId, id) {
 }
 
 /**
- * The person's verdict for one habit on one day: `kept`, `broken`, or null to
- * clear it. Their earlier ticks for that day are retired first, so one row per
+ * The person's answer for one habit on one day: `{ value: kept | broken,
+ * amount }`, or null to clear it. Their earlier ticks for that day are retired first, so one row per
  * decision stays live; clearing lets a proposal underneath show again.
  */
-export async function setTick(db, groupId, habitId, day, value) {
+export async function setTick(db, groupId, habitId, day, answer) {
 	const habit = await liveHabit(db, habitId)
+	const amount = answer?.amount ?? null
+	if (!fitsHabit(habit, amount)) {
+		throw new Error(`${amount} is not an answer to ${habit.name}`)
+	}
 	const mine = await db.all(
 		"SELECT id FROM habit_ticks WHERE habit_id = ? AND day = ? AND by = 'manual' AND deleted_at IS NULL",
 		[habitId, day]
@@ -48,13 +62,14 @@ export async function setTick(db, groupId, habitId, day, value) {
 	for (const { id } of mine) {
 		await publishUpdate(db, groupId, "habit_ticks", { id }, { deleted_at: Date.now() })
 	}
-	if (value !== null) {
+	if (answer !== null) {
 		await publish(db, groupId, "habit_ticks", [
 			{
 				id: uuidv7(),
 				habit_id: habitId,
 				day,
-				value,
+				value: answer.value,
+				amount: answer.value === "kept" ? amount : null,
 				by: "manual",
 				model: null,
 				prompt_version: null,
@@ -73,7 +88,7 @@ export async function setTick(db, groupId, habitId, day, value) {
  */
 export async function verdicts(db, from, to) {
 	const ticks = await db.all(
-		`SELECT habit_id, day, value, by, reasoning, created_at FROM habit_ticks
+		`SELECT habit_id, day, value, amount, by, reasoning, created_at FROM habit_ticks
 		WHERE day BETWEEN ? AND ? AND deleted_at IS NULL`,
 		[from, to]
 	)
@@ -89,4 +104,19 @@ export async function verdicts(db, from, to) {
 		}
 	}
 	return grouped
+}
+
+/** How a habit is answered, for a reader who has no screen to show it. */
+export function answeredIn(habit) {
+	return { unit: habit.unit ?? undefined, words: habit.words ? JSON.parse(habit.words) : undefined }
+}
+
+/** A tick as an AI tool reads it, with the number or the word said out loud. */
+export function verdict(habit, tick) {
+	return {
+		value: tick.value,
+		answer: amountText(habit, tick.amount) ?? undefined,
+		by: tick.by,
+		reasoning: tick.reasoning ?? undefined,
+	}
 }

@@ -206,10 +206,11 @@ green/red. Pulling them apart in lightness took deuteranopia to 84%.
 
 Light-theme protanopia is still the weak cell at 48%, which is exactly why:
 
-**Habit state is encoded by shape first, colour second.** Kept is a *filled*
-ring, broken is a ring *struck through*, pending is a *dashed* ring, passive is a
-*diamond*. Those four silhouettes are distinguishable with colour removed
-entirely, and the word is printed beside each anyway. Never ship a state that
+**Habit state is encoded by shape first, colour second.** Kept is a *filled* shape
+holding a check, a number or a word, broken is a *slash*, pending or proposed is a
+*dashed* outline, passive is a *diamond*. Those silhouettes are distinguishable with
+colour removed entirely. How big a day was runs tertiary → primary → success, in every
+habit view, and the number or word says it too. Never ship a state that
 only colour distinguishes.
 
 #### The hour drift
@@ -285,8 +286,9 @@ frozen at the static value and will not follow the wallpaper — and that breaka
 is invisible until someone changes their wallpaper.
 
 The one sanctioned exception is `app/lib/use-token-colour.js`, for a library that
-demands a JS value (live-markdown's `markdownStyle`): it reads the *live* variable,
-so it still follows Material You. Use it nowhere else. The other allowed non-token
+demands a JS value (live-markdown's `markdownStyle`, an SVG gradient): it reads the *live*
+variable, so it still follows Material You. A habit day's colour is mixed from live tokens
+by its size, only in `app/lib/use-habit-colours.js`. Use it nowhere else. The other allowed non-token
 style is a computed layout value — a progress fill's `width`, a bar's `height` —
 always with a comment saying so.
 

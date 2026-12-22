@@ -127,7 +127,7 @@ Read (both tokens):
 | `get_day` | one day: lines in time order, open todos, recurring events not yet written, habit verdicts, calories and water, measurements and screen time, plus `today`, `now` and the timezone. **Start here** |
 | `search_lines` | lines containing some text, newest first, over a day range |
 | `list_todos` | open (dated by date, then the queue), done, trashed, or all |
-| `list_habits` | each habit's verdict per day, `manual` or `llm` |
+| `list_habits` | each habit's verdict per day, `manual` or `llm`, with the number or word where it has one |
 | `get_food` | what was eaten and drunk over a range: each food with its weight and calories, each day's totals, and what is usual |
 | `search_foods` | what a name could be in the USDA table, per 100 g |
 | `list_templates` | templates, the version in force today, every version |
@@ -148,8 +148,8 @@ Write (write token only):
 | `start_todo` | writes `started: …`, linked |
 | `set_todo_due` | a new date, or `later` for the queue |
 | `schedule_todo` | a plan line linked to the todo, with a reminder at its start; scheduling again replaces it |
-| `tick_habit` | the person's verdict: `kept`, `broken`, or `clear` |
-| `add_habit`, `remove_habit` | a habit is only its name: `meditate`, `no sugar` |
+| `tick_habit` | the person's verdict: `kept`, `broken`, or `clear`; `answer` is the number or the word |
+| `add_habit`, `remove_habit` | a name (`meditate`, `no sugar`), and a `unit` or its own `words` when yes or no is not enough |
 | `teach_food` | what a name means from now on, in every line that says it: calories per 100 g, a serving's weight, or "not a food" |
 | `forget_food` | back to the USDA reading |
 | `create_template`, `add_template_version` | a new stack, or its next version from a day on |

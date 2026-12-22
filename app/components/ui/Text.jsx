@@ -14,7 +14,7 @@ const textVariants = cva("font-body text-on-surface", {
 			body: "text-body leading-body",
 			line: "text-callout leading-callout",
 			subheading: "font-body-semibold text-subheading leading-subheading",
-			title: "font-display-medium text-title2 leading-title2 tracking-title",
+			title: "font-display-bold text-title2 leading-title2 tracking-title",
 			eyebrow: "font-mono-medium text-caption leading-caption uppercase tracking-caps text-on-surface-variant",
 			mono: "font-mono-medium text-caption leading-caption tabular-nums",
 			data: "font-mono-regular text-label leading-label tabular-nums text-on-surface-variant",

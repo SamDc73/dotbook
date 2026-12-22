@@ -1,6 +1,7 @@
 import { ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { DataSection } from "../../components/DataSection"
+import { HabitsViewSection } from "../../components/HabitsViewSection"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { ScreenTimeSection } from "../../components/ScreenTimeSection"
 import { ServerSettings } from "../../components/ServerSettings"
@@ -17,6 +18,9 @@ export default function Settings() {
 			<ScrollView contentContainerClassName="gap-md p-md">
 				<Panel eyebrow="Server">
 					<ServerSettings />
+				</Panel>
+				<Panel eyebrow="Habits">
+					<HabitsViewSection />
 				</Panel>
 				<Panel eyebrow="Screen time">
 					<ScreenTimeSection />

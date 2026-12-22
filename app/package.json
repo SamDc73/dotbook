@@ -5,9 +5,9 @@
 	"dependencies": {
 		"@dotbook/core": "workspace:*",
 		"@expensify/react-native-live-markdown": "^0.1.339",
-		"@expo-google-fonts/fraunces": "^0.4.1",
-		"@expo-google-fonts/ibm-plex-mono": "^0.4.1",
-		"@expo-google-fonts/instrument-sans": "^0.4.2",
+		"@expo-google-fonts/jetbrains-mono": "^0.4.1",
+		"@expo-google-fonts/red-hat-display": "^0.4.1",
+		"@expo-google-fonts/red-hat-text": "^0.4.1",
 		"@justdice/react-native-usage-stats": "0.1.11",
 		"@pchmn/expo-material3-theme": "^1.4.0",
 		"@tanstack/react-query": "^5.102.8",

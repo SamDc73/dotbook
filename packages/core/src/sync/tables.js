@@ -83,11 +83,22 @@ export const SYNCED = {
 	},
 	habits: {
 		keys: ["id"],
-		columns: ["name", "created_at", "deleted_at"],
+		columns: ["name", "unit", "words", "created_at", "deleted_at"],
 	},
 	habit_ticks: {
 		keys: ["id"],
-		columns: ["habit_id", "day", "value", "by", "model", "prompt_version", "reasoning", "created_at", "deleted_at"],
+		columns: [
+			"habit_id",
+			"day",
+			"value",
+			"amount",
+			"by",
+			"model",
+			"prompt_version",
+			"reasoning",
+			"created_at",
+			"deleted_at",
+		],
 	},
 }
 

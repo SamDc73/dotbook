@@ -420,6 +420,17 @@ export const MIGRATIONS = [
 			"CREATE INDEX measurements_by_day ON measurements (day)",
 		],
 	},
+	{
+		version: 15,
+		statements: [
+			// How a habit is answered. Both null: yes or no. `unit` set: a number, in
+			// that unit ('' for none). `words`: a JSON array, lowest first.
+			"ALTER TABLE habits ADD COLUMN unit TEXT",
+			"ALTER TABLE habits ADD COLUMN words TEXT",
+			// Beside `kept`: the number, or the word's place in the list, from 1.
+			"ALTER TABLE habit_ticks ADD COLUMN amount REAL",
+		],
+	},
 ]
 
 /** Migrations newer than the database's current `user_version`, oldest first. */

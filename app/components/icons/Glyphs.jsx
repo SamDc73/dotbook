@@ -39,6 +39,8 @@ export const HabitGlyph = glyph("HabitGlyph", [
 	<Path key="tick" d="m8.5 12 2.5 2.5 4.5-5" />,
 ])
 
+export const SlashGlyph = glyph("SlashGlyph", <Path d="M15.5 4.5l-7 15" />)
+
 export const MoreGlyph = glyph("MoreGlyph", [
 	<Circle key="a" cx="6" cy="12" r="1.4" />,
 	<Circle key="b" cx="12" cy="12" r="1.4" />,

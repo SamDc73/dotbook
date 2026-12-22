@@ -1,8 +1,9 @@
+import { fitsHabit } from "@dotbook/core/habits"
 import { parseMarkdown, renderMarkdown } from "@dotbook/core/markdown"
 import { localDay, typedOn } from "@dotbook/core/parse"
 import { uuidv7 } from "uuidv7"
 import { addEntry } from "./entries"
-import { addHabit, tick } from "./habits"
+import { addHabit, setTick } from "./habits"
 import { insertRow } from "./sync"
 import { addVersion, createTemplate } from "./templates"
 import { addTodo } from "./todos"
@@ -58,12 +59,14 @@ function groupDays(rows) {
 }
 
 async function habitsWithTicks(db) {
-	const habits = await db.sql`SELECT id, name FROM habits WHERE deleted_at IS NULL ORDER BY created_at`
+	const habits = await db.sql`SELECT id, name, unit, words FROM habits WHERE deleted_at IS NULL ORDER BY created_at`
 	const ticks =
-		await db.sql`SELECT habit_id, day, value FROM habit_ticks WHERE by = 'manual' AND deleted_at IS NULL ORDER BY day`
+		await db.sql`SELECT habit_id, day, value, amount FROM habit_ticks WHERE by = 'manual' AND deleted_at IS NULL ORDER BY day`
 	return habits.map((habit) => ({
 		name: habit.name,
-		ticks: ticks.filter((t) => t.habit_id === habit.id).map((t) => ({ day: t.day, value: t.value })),
+		unit: habit.unit,
+		words: habit.words,
+		ticks: ticks.filter((t) => t.habit_id === habit.id).map((t) => ({ day: t.day, value: t.value, amount: t.amount })),
 	}))
 }
 
@@ -144,17 +147,17 @@ async function importHabits(db, habits, counts) {
 		(r) => `${r.habit_id}\n${r.day}`
 	)
 	for (const habit of habits) {
-		let row = await db.sql`SELECT id FROM habits WHERE name = ${habit.name} AND deleted_at IS NULL`.first()
+		let row = await db.sql`SELECT * FROM habits WHERE name = ${habit.name} AND deleted_at IS NULL`.first()
 		if (row) {
 			counts.skipped += 1
 		} else {
-			await addHabit(db, { name: habit.name })
-			row = await db.sql`SELECT id FROM habits WHERE name = ${habit.name} AND deleted_at IS NULL`.first()
+			await addHabit(db, { ...habit, words: habit.words && JSON.parse(habit.words) })
+			row = await db.sql`SELECT * FROM habits WHERE name = ${habit.name} AND deleted_at IS NULL`.first()
 			counts.habits += 1
 		}
 		for (const t of habit.ticks) {
 			if (ticks.has(`${row.id}\n${t.day}`)) continue
-			await tick(db, row.id, t.day, t.value)
+			await setTick(db, row.id, t.day, fitsHabit(row, t.amount) ? t : { ...t, amount: null })
 		}
 	}
 }

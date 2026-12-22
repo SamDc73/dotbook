@@ -1,172 +1,90 @@
-import { effectiveTick } from "@dotbook/core/habits"
-import { useCallback, useMemo, useState } from "react"
-import { Pressable, ScrollView, View } from "react-native"
+import { habitKind, tapAnswer } from "@dotbook/core/habits"
+import { useCallback, useState } from "react"
+import { ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
-import { DayHeader, HabitCells } from "../../components/HabitGrid"
+import { DayDock } from "../../components/habits/DayDock"
+import { NewHabit } from "../../components/habits/NewHabit"
+import { RunsLane } from "../../components/habits/Runs"
+import { Tide } from "../../components/habits/Tide"
+import { TilesLane } from "../../components/habits/Tiles"
+import { Week } from "../../components/habits/Week"
 import { KeyboardAvoidingView } from "../../components/KeyboardAvoidingView"
 import { ScreenHeader } from "../../components/ScreenHeader"
-import { Input } from "../../components/ui/Input"
-import { Panel } from "../../components/ui/Panel"
-import { PRESS_ROW } from "../../components/ui/press"
 import { Text } from "../../components/ui/Text"
-import { addHabit, cycleTick, grid, habits, removeHabit, restoreHabit } from "../../db/habits"
-import { useLiveQuery } from "../../db/use-live-query"
-import { shiftDay } from "../../lib/day"
-import { weekday } from "../../lib/format"
+import { addHabit, removeHabit, restoreHabit } from "../../db/habits"
 import { tap } from "../../lib/haptics"
 import { offerUndo } from "../../lib/undo"
+import { useHabitDays } from "../../lib/use-habit-days"
+import { useHabitsView } from "../../lib/use-habits-view"
 import { useToday } from "../../lib/use-today"
 
-// Four weeks of cells; older days scroll in from the right.
-const DAYS = 28
+const LANES = { runs: RunsLane, tiles: TilesLane }
 
-// Habits as uHabits lays them out: names in a fixed column, a square cell per
-// day to their right, newest day first, the whole day panel scrolling sideways
-// under one header. The state shown is `effectiveTick`: a person's tick wins
-// over the classifier's while it exists. Nothing counts proposals, nothing nags.
+// One tap answers a day; the dock at the bottom changes the day that is picked,
+// or takes a new habit when none is. The answer that counts is `effectiveTick`:
+// a person's own wins over the classifier's proposal, which is drawn dashed.
 export default function Habits() {
 	const db = useDb()
 	const insets = useSafeAreaInsets()
-	const [name, setName] = useState("")
-	const [why, setWhy] = useState(null) // a proposal's reasoning, shown on long-press
+	const [view] = useHabitsView()
+	const [picked, setPicked] = useState(null) // { habitId, day }
+	const [draft, setDraft] = useState(null) // an amount still under the finger
+	const { rows, mark } = useHabitDays(useToday(), draft)
 
-	const day = useToday()
-	const days = useMemo(() => columns(day), [day])
-	const list = useLiveQuery(["habits"], () => habits(db))
-	const history = useLiveQuery(["habit-grid", days.at(-1).day, day], () => grid(db, days.at(-1).day, day))
+	const pickedRow = picked && rows.find((row) => row.habit.id === picked.habitId)
+	const pickedBack = pickedRow ? pickedRow.days.indexOf(picked.day) : -1
 
-	// One index for the whole grid, rebuilt only when the ticks change: each
-	// habit's cells are a stable array, so a memoised row skips its render.
-	const cellsByHabit = useMemo(() => {
-		const byKey = groupBy(history, (row) => `${row.habit_id}|${row.day}`)
-		const byHabit = new Map()
-		for (const habit of list) {
-			byHabit.set(
-				habit.id,
-				days.map((column) => ({ ...column, tick: effectiveTick(byKey.get(`${habit.id}|${column.day}`) ?? NONE) }))
-			)
-		}
-		return byHabit
-	}, [history, list, days])
+	const pick = useCallback((row, back) => setPicked({ habitId: row.habit.id, day: row.days[back] }), [])
+	const close = useCallback(() => setPicked(null), [])
 
-	const press = useCallback(
-		async (habit, cell) => tap((await cycleTick(db, habit.id, cell.day, cell.tick)) ?? "undone"),
-		[db]
-	)
-	const hold = useCallback((habit, cell) => setWhy({ habit, cell }), [])
-	const remove = useCallback(
-		(habit) => {
-			removeHabit(db, habit.id)
-			offerUndo("Habit removed", () => restoreHabit(db, habit.id))
-		},
-		[db]
-	)
-
-	function add() {
-		if (name.trim() === "") return
-		addHabit(db, { name })
-		setName("")
+	function answer(row, back, next) {
+		setDraft(null)
+		mark({ habitId: row.habit.id, day: row.days[back], answer: next })
+		tap(next?.value ?? "undone")
 	}
-	function dismissWhy() {
-		setWhy(null)
+	function press(row, back) {
+		const selected = pickedRow === row && pickedBack === back
+		const next = tapAnswer(row.habit, row.ticks[back], row.usual, selected)
+		if (next !== undefined) answer(row, back, next)
+		// Yes or no is done in one tap; in Tide the picked day is also where the dot stays.
+		if (habitKind(row.habit) === "yesno" && view !== "tide") close()
+		else pick(row, back)
+	}
+	function remove(habit) {
+		removeHabit(db, habit.id)
+		offerUndo("Habit removed", () => restoreHabit(db, habit.id))
 	}
 
+	const shown = { rows, picked, onPress: press, onRemove: remove }
 	return (
 		<KeyboardAvoidingView behavior="padding" className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-			<ScreenHeader title="Habits" lede="Tap a day to mark it kept, broken or unknown" />
-			<ScrollView className="flex-1" contentContainerClassName="p-md" keyboardShouldPersistTaps="handled">
-				{list.length === 0 ? (
-					<Text variant="line" className="text-on-surface-variant">
-						No habits yet. Name one below — "meditate", "no sugar". A day is kept or broken.
+			<ScreenHeader
+				title="Habits"
+				lede={view === "tide" ? "Slide to look back, tap to mark" : "Tap a day to mark it"}
+			/>
+			<ScrollView className="flex-1" contentContainerClassName="pb-md" keyboardShouldPersistTaps="handled">
+				{rows.length === 0 ? (
+					<Text variant="line" className="p-md text-on-surface-variant">
+						No habits yet. Name one below: "meditate", "no sugar", "pages read".
 					</Text>
-				) : (
-					<Panel flush className="flex-row">
-						<View className="w-habitname border-r border-outline-variant">
-							<View className="h-cell" />
-							{list.map((habit) => (
-								<NameCell key={habit.id} habit={habit} onRemove={remove} />
-							))}
-						</View>
-						<ScrollView horizontal showsHorizontalScrollIndicator={false}>
-							<View>
-								<DayHeader days={days} today={day} />
-								{list.map((habit) => (
-									<HabitCells
-										key={habit.id}
-										habit={habit}
-										cells={cellsByHabit.get(habit.id) ?? NONE}
-										onTap={press}
-										onHold={hold}
-									/>
-								))}
-							</View>
-						</ScrollView>
-					</Panel>
-				)}
-				{why ? <Reasoning why={why} onDismiss={dismissWhy} /> : null}
+				) : null}
+				{rows.length > 0 && view === "tide" ? <Tide {...shown} onPick={pick} /> : null}
+				{rows.length > 0 && LANES[view] ? <Week {...shown} Lane={LANES[view]} onHold={pick} /> : null}
 			</ScrollView>
 			<View className="border-t border-outline-variant bg-surface px-md py-sm">
-				<Input
-					value={name}
-					onChangeText={setName}
-					onSubmitEditing={add}
-					submitBehavior="submit"
-					placeholder="New habit"
-				/>
+				{pickedBack === -1 ? (
+					<NewHabit onAdd={(habit) => addHabit(db, habit)} />
+				) : (
+					<DayDock
+						row={pickedRow}
+						back={pickedBack}
+						onDraft={(next) => setDraft({ ...picked, answer: next })}
+						onAnswer={(next) => answer(pickedRow, pickedBack, next)}
+						onClose={close}
+					/>
+				)}
 			</View>
 		</KeyboardAvoidingView>
 	)
-}
-
-// The name, in the fixed column — all a habit is; long-press removes (soft).
-function NameCell({ habit, onRemove }) {
-	function remove() {
-		onRemove(habit)
-	}
-	return (
-		<Pressable onLongPress={remove} className={`h-cell justify-center px-sm ${PRESS_ROW}`}>
-			<Text variant="line" numberOfLines={1}>
-				{habit.name}
-			</Text>
-		</Pressable>
-	)
-}
-
-// Why the classifier proposed what it did, for the cell that was held.
-function Reasoning({ why, onDismiss }) {
-	const { habit, cell } = why
-	return (
-		<Pressable
-			onPress={onDismiss}
-			className="mt-md gap-2xs rounded-md border border-tertiary-line bg-tertiary-wash px-md py-sm"
-		>
-			<Text variant="eyebrow">
-				{habit.name} · {cell.weekday} {cell.number} · proposed
-			</Text>
-			<Text variant="data">{cell.tick?.reasoning ?? "no reasoning recorded"}</Text>
-		</Pressable>
-	)
-}
-
-const NONE = []
-
-/** Today and the 27 days before it, newest first, with the header's two lines ready. */
-function columns(day) {
-	return Array.from({ length: DAYS }, (_, i) => {
-		const d = shiftDay(day, -i)
-		return { day: d, weekday: weekday(d), number: d.slice(8) }
-	})
-}
-
-/** rows → Map<key, rows[]>, one pass. */
-function groupBy(rows, keyOfRow) {
-	const groups = new Map()
-	for (const row of rows) {
-		const key = keyOfRow(row)
-		const group = groups.get(key)
-		if (group) group.push(row)
-		else groups.set(key, [row])
-	}
-	return groups
 }

@@ -26,9 +26,11 @@ const SPACING = [
 	"button-x-sm",
 	"rail",
 	"cell",
-	"habitname",
+	"lane",
+	"water",
 ]
 const TEXT = [
+	"micro",
 	"caption",
 	"label",
 	"body",
@@ -43,7 +45,7 @@ const TEXT = [
 ]
 const LEADING = [...TEXT, "button"]
 const RADIUS = ["xs", "sm", "md", "lg", "xl", "chip", "item"]
-const FONT = ["display-medium", "body", "body-medium", "body-semibold", "mono-medium", "mono-regular"]
+const FONT = ["display-bold", "body", "body-medium", "body-semibold", "mono-medium", "mono-regular"]
 const TRACKING = ["caps", "title"]
 const SHADOW = ["panel"]
 

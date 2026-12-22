@@ -13,9 +13,8 @@ export async function habits(_db) {
 	return data.habits
 }
 
-// A habit is its name and nothing else — the words say which way it goes.
-export async function addHabit(_db, { name }) {
-	const data = await api("/api/v1/habits", { method: "POST", body: { name } })
+export async function addHabit(_db, { name, unit = null, words = null }) {
+	const data = await api("/api/v1/habits", { method: "POST", body: { name, unit, words } })
 	noteChange()
 	return data.habit
 }
@@ -32,46 +31,14 @@ export async function restoreHabit(_db, id) {
 	noteChange()
 }
 
-// Every live tick on `day`, oldest first: the one-day window.
-export function ticksOn(db, day) {
-	return grid(db, day, day)
-}
-
-// A person's tick. It wins over any proposal for as long as it exists.
-export async function tick(_db, habitId, day, value) {
-	await api("/api/v1/habit-ticks", { method: "POST", body: { habitId, day, value } })
+// The person's answer for a day — `{ value: kept | broken, amount }`, or null to
+// clear it, which lets a proposal underneath show again.
+export async function setTick(_db, habitId, day, answer) {
+	await api("/api/v1/habit-ticks", { method: "POST", body: { habitId, day, ...(answer ?? { value: "clear" }) } })
 	noteChange()
 }
 
-// Removes the person's ticks for that day only. A proposal underneath, if any,
-// shows again. The tick endpoint is the only write; "clear" is the removal.
-export async function untick(_db, habitId, day) {
-	await api("/api/v1/habit-ticks", { method: "POST", body: { habitId, day, value: "clear" } })
-	noteChange()
-}
-
-// A tap on a day cell, the way uHabits' checkmark works for a yes/no habit:
-// unknown → yes → no → unknown. A proposal is accepted as it stands on the
-// first tap — yes stays yes — and the cycle continues from there. `current` is
-// the effective tick for that habit and day, or null. Returns the value the
-// cell now holds, or null when it went back to unknown.
-export async function cycleTick(db, habitId, day, current) {
-	// One write: the server retires the old manual tick before setting the new.
-	const next = nextTick(current)
-	if (next === null) await untick(db, habitId, day)
-	else await tick(db, habitId, day, next)
-	return next
-}
-
-function nextTick(current) {
-	if (current?.by === "llm") return current.value
-	if (!current) return "kept"
-	if (current.value === "kept") return "broken"
-	return null
-}
-
-// Live ticks in a day range, oldest first — what the grid is built from; the
-// same rows app/db/habits.js `grid` reads, from `from` through `day`.
+// Live ticks in a day range, oldest first.
 export async function grid(_db, fromDay, toDay) {
 	const data = await api(`/api/v1/habits?day=${encodeURIComponent(toDay)}&from=${encodeURIComponent(fromDay)}`)
 	return data.ticks

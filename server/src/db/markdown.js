@@ -5,6 +5,7 @@
 // row is a real row that syncs. Passive data (ring, screen time) and links
 // between rows are not in the file.
 
+import { fitsHabit } from "@dotbook/core/habits"
 import { parseMarkdown, renderMarkdown } from "@dotbook/core/markdown"
 import { localDay, typedOn } from "@dotbook/core/parse"
 import { uuidv7 } from "uuidv7"
@@ -62,13 +63,15 @@ function groupDays(rows) {
 }
 
 async function habitsWithTicks(db) {
-	const habits = await db.all("SELECT id, name FROM habits WHERE deleted_at IS NULL ORDER BY created_at")
+	const habits = await db.all("SELECT id, name, unit, words FROM habits WHERE deleted_at IS NULL ORDER BY created_at")
 	const ticks = await db.all(
-		"SELECT habit_id, day, value FROM habit_ticks WHERE by = 'manual' AND deleted_at IS NULL ORDER BY day"
+		"SELECT habit_id, day, value, amount FROM habit_ticks WHERE by = 'manual' AND deleted_at IS NULL ORDER BY day"
 	)
 	return habits.map((habit) => ({
 		name: habit.name,
-		ticks: ticks.filter((t) => t.habit_id === habit.id).map((t) => ({ day: t.day, value: t.value })),
+		unit: habit.unit,
+		words: habit.words,
+		ticks: ticks.filter((t) => t.habit_id === habit.id).map((t) => ({ day: t.day, value: t.value, amount: t.amount })),
 	}))
 }
 
@@ -153,17 +156,16 @@ async function importHabits(db, groupId, habits, counts) {
 		(r) => `${r.habit_id}\n${r.day}`
 	)
 	for (const habit of habits) {
-		let row = await db.get("SELECT id FROM habits WHERE name = ? AND deleted_at IS NULL", [habit.name])
+		let row = await db.get("SELECT * FROM habits WHERE name = ? AND deleted_at IS NULL", [habit.name])
 		if (row) {
 			counts.skipped += 1
 		} else {
-			await addHabit(db, groupId, { name: habit.name })
-			row = await db.get("SELECT id FROM habits WHERE name = ? AND deleted_at IS NULL", [habit.name])
+			row = await addHabit(db, groupId, { ...habit, words: habit.words && JSON.parse(habit.words) })
 			counts.habits += 1
 		}
 		for (const t of habit.ticks) {
 			if (have.has(`${row.id}\n${t.day}`)) continue
-			await setTick(db, groupId, row.id, t.day, t.value)
+			await setTick(db, groupId, row.id, t.day, fitsHabit(row, t.amount) ? t : { ...t, amount: null })
 		}
 	}
 }

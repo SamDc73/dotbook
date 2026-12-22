@@ -35,6 +35,8 @@
 	/* Type — body at 1, every role a root-of-φ step from it, each with its own
 	   line height already multiplied out: body reads at φ, display1 at ∜φ,
 	   everything else at √φ. A text-* class always travels with its leading-*. */
+	--text-micro: 0.618rem; /* 1 ÷ φ — a long word inside a habit's day */
+	--leading-micro: 0.786rem;
 	--text-caption: 0.786rem; /* 1 ÷ √φ */
 	--leading-caption: 1rem;
 	--text-label: 0.835rem; /* 1 ÷ (∜φ · ⁸√φ) */
@@ -62,14 +64,14 @@
 	/* Large type sits loose at its natural spacing. */
 	--tracking-title: -0.02em;
 
-	/* Type — the template's three faces. The names are the families expo-font
+	/* Type — two faces of one family, and a mono for times and numbers. The names are the families expo-font
 	   registers (see app/_layout.jsx), so one token works on native and web. */
-	--font-display-medium: Fraunces_500Medium;
-	--font-body: InstrumentSans_400Regular;
-	--font-body-medium: InstrumentSans_500Medium;
-	--font-body-semibold: InstrumentSans_600SemiBold;
-	--font-mono-medium: IBMPlexMono_500Medium;
-	--font-mono-regular: IBMPlexMono_400Regular;
+	--font-display-bold: RedHatDisplay_700Bold;
+	--font-body: RedHatText_400Regular;
+	--font-body-medium: RedHatText_500Medium;
+	--font-body-semibold: RedHatText_600SemiBold;
+	--font-mono-medium: JetBrainsMono_500Medium;
+	--font-mono-regular: JetBrainsMono_400Regular;
 
 	/* Radius — a box turns its corner at the size of the text it holds divided by
 	   that text's line height, so a panel of body text and a field (1 ÷ φ) share
@@ -90,9 +92,10 @@
 	--spacing-button-x-sm: 0.887rem; /* one subheading em */
 	--leading-button: 1.272rem; /* body at √φ: a button is one line */
 	--spacing-rail: 11.09rem; /* φ⁵ */
-	/* The habits grid, as uHabits draws it: square day cells, names in a fixed column */
+	/* Habits: a tile, the bar's lane, and one habit's water */
 	--spacing-cell: 2.618rem; /* φ² */
-	--spacing-habitname: 8.718rem; /* φ⁴ · √φ */
+	--spacing-lane: 2.058rem; /* φ · √φ */
+	--spacing-water: 6.854rem; /* φ⁴ */
 
 	/* Reading width on wide screens — the rail times φ³, so the log never runs
 	   the full width of a monitor. */
@@ -134,6 +137,7 @@
 	--color-success: #004746;
 	--color-on-success: #ffffff;
 	--color-success-container: #8cf7f2;
+	--color-success-soft: #b0f4f1; /* the container at 62% over its wash: a big day, beside the two below it */
 	--color-on-success-container: #002020;
 	--color-warning: #905c00;
 	--color-on-warning: #ffffff;
@@ -261,6 +265,7 @@
 		--color-success: #7be6e2;
 		--color-on-success: #232a2a;
 		--color-success-container: #005351;
+		--color-success-soft: #005351;
 		--color-on-success-container: #88f3ef;
 		--color-warning: #f2a635;
 		--color-on-warning: #2c2824;

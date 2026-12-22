@@ -66,6 +66,10 @@ their versions, and recurring rules:
 ## Habits
 - no sugar
   - 2026-10-09 · kept
+- walk · number: min
+  - 2026-10-09 · kept · 30
+- sleep · words: Bad, OK, Good
+  - 2026-10-09 · kept · Good
 ```
 
 Importing is additive and repeatable: a line, todo, habit, template version or rule

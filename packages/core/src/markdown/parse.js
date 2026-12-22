@@ -1,6 +1,7 @@
 // Reads the file render.js writes, and anything hand-written in the same
 // shape. Lenient: a line that fits no pattern is skipped, never an error.
 import { TZDate } from "@date-fns/tz"
+import { amountOf, cleanWords } from "../habits/index.js"
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const TODO = /^- \[( |x|-)\] (.*)$/
@@ -8,9 +9,10 @@ const DATED = /^(.*) · (\d{4}-\d{2}-\d{2})$/
 // A repeating todo ends with its phrase: `- [ ] water plants · 2026-11-02 · every 3 days`.
 const REPEATS = /^(.*) · (every .*|daily|weekly|monthly|yearly|annually)$/
 // `- name`, never a tick line that lost its indent. A file from before habits
-// were only a name ends `· do` or `· avoid`; that word is dropped.
-const HABIT = /^- (?!\d{4}-\d{2}-\d{2} · )(.*?)(?: · (?:do|avoid))?$/
-const TICK = /^ {2}- (\d{4}-\d{2}-\d{2}) · (kept|broken)$/
+// were only a name ends `· do` or `· avoid`; that word is dropped. One that is
+// not yes or no says how it is answered: `· number: min`, `· words: Bad, OK, Good`.
+const HABIT = /^- (?!\d{4}-\d{2}-\d{2} · )(.*?)(?: · (?:do|avoid))?(?: · (number|words)(?:: (.*))?)?$/
+const TICK = /^ {2}- (\d{4}-\d{2}-\d{2}) · (kept|broken)(?: · (.+))?$/
 const WALL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
 const STATUS = { " ": "open", x: "done", "-": "trashed" }
 
@@ -51,10 +53,10 @@ export function parseMarkdown(text) {
 			const head = line.match(HABIT)
 			const tick = line.match(TICK)
 			if (head) {
-				habit = { name: head[1], ticks: [] }
+				habit = parseHabit(head)
 				data.habits.push(habit)
 			} else if (tick && habit) {
-				habit.ticks.push({ day: tick[1], value: tick[2] })
+				habit.ticks.push({ day: tick[1], value: tick[2], amount: amountOf(habit, tick[3]) })
 			}
 		} else if (section === "templates") {
 			if (line.startsWith("### ")) {
@@ -125,4 +127,9 @@ function parseRule(line) {
 		durationMin: minutes ? Number(minutes[1]) : null,
 		kind,
 	}
+}
+
+function parseHabit([, name, kind, answers = ""]) {
+	const words = kind === "words" ? cleanWords(answers.split(",")) : null
+	return { name, unit: kind === "number" ? answers : null, words: words && JSON.stringify(words), ticks: [] }
 }

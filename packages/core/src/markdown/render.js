@@ -2,6 +2,7 @@
 // back by parse.js. The log is the body, a `## YYYY-MM-DD` section per day; the
 // rest are named sections. Every line is the raw text the person typed.
 import { TZDate } from "@date-fns/tz"
+import { amountText, habitWords } from "../habits/index.js"
 
 const CHECK = { open: "[ ]", done: "[x]", trashed: "[-]" }
 
@@ -34,9 +35,10 @@ export function renderMarkdown(data, exportedOn) {
 
 	out.push("## Habits")
 	for (const habit of data.habits) {
-		out.push(`- ${oneLine(habit.name)}`)
+		out.push(`- ${oneLine(habit.name)}${answeredIn(habit)}`)
 		for (const tick of habit.ticks) {
-			out.push(`  - ${tick.day} · ${tick.value}`)
+			const amount = amountText(habit, tick.amount)
+			out.push(`  - ${tick.day} · ${tick.value}${amount === null ? "" : ` · ${amount}`}`)
 		}
 	}
 	out.push("")
@@ -72,4 +74,12 @@ export function wallTime(ms, tzid) {
 	const d = new TZDate(ms, tzid)
 	const pad = (n) => String(n).padStart(2, "0")
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** ` · number: min`, ` · words: Bad, OK, Good`, or nothing for yes and no. */
+function answeredIn(habit) {
+	const words = habitWords(habit)
+	if (words) return ` · words: ${words.join(", ")}`
+	if (habit.unit === null) return ""
+	return habit.unit === "" ? " · number" : ` · number: ${oneLine(habit.unit)}`
 }

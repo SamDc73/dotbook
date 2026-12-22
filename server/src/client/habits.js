@@ -7,17 +7,13 @@
 // `grid` reads them; the screen resolves the tick that counts itself
 // (`effectiveTick` from @dotbook/core/habits), on the phone and in the browser.
 
-import { SYNCED } from "@dotbook/core/sync"
-import { addHabit, removeHabit, setTick } from "../db/habits.js"
+import { cleanWords, fitsHabit } from "@dotbook/core/habits"
+import { addHabit, liveHabit, removeHabit, setTick } from "../db/habits.js"
 import { publishUpdate } from "../sync/publish.js"
 import { shiftDay, today } from "../wallClock.js"
 
 // Four weeks of cells, as the habits screen lays them out; older days scroll off.
 const DAYS = 28
-
-// The habits columns a client may edit — the synced ones except the stamps
-// (created_at, deleted_at), which are the system's, never the form's.
-const EDITABLE = SYNCED.habits.columns.filter((column) => !["created_at", "deleted_at"].includes(column))
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -39,7 +35,7 @@ export function habits(app) {
 		const [list, history] = await Promise.all([
 			db.all("SELECT * FROM habits WHERE deleted_at IS NULL ORDER BY created_at"),
 			db.all(
-				`SELECT habit_id, day, value, by, created_at FROM habit_ticks
+				`SELECT habit_id, day, value, amount, by, reasoning, created_at FROM habit_ticks
 				WHERE day BETWEEN ? AND ? AND deleted_at IS NULL
 				ORDER BY created_at`,
 				[fromDay, day]
@@ -49,26 +45,27 @@ export function habits(app) {
 	})
 
 	app.post("/api/v1/habits", async (c) => {
-		const { name } = await body(c)
-		if (typeof name !== "string" || name.trim() === "") {
-			return c.json({ error: "expected { name }" }, 400)
+		const { name, unit = null, words = null } = await body(c)
+		const scale = isWords(words) ? cleanWords(words) : null
+		if (!isName(name) || !(unit === null || typeof unit === "string") || (words !== null && scale === null)) {
+			return c.json({ error: "expected { name, unit?: string, words?: 2 to 6 strings }" }, 400)
 		}
 		const { db, groupId } = mine(c)
-		const habit = await addHabit(db, groupId, { name })
+		const habit = await addHabit(db, groupId, { name, unit: scale ? null : unit?.trim(), words: scale })
 		return c.json({ habit }, 201)
 	})
 
 	app.patch("/api/v1/habits/:id", async (c) => {
-		const changes = patchOf(await body(c))
-		if (changes.error) {
-			return c.json({ error: changes.error }, 400)
+		const { name } = await body(c)
+		if (!isName(name)) {
+			return c.json({ error: "expected { name }" }, 400)
 		}
 		const { db, groupId } = mine(c)
 		const id = c.req.param("id")
 		if (!(await liveRow(db, id))) {
 			return c.json({ error: `no habit with id ${id}` }, 404)
 		}
-		await publishUpdate(db, groupId, "habits", { id }, changes.fields)
+		await publishUpdate(db, groupId, "habits", { id }, { name: name.trim() })
 		return c.body(null, 204)
 	})
 
@@ -94,11 +91,10 @@ export function habits(app) {
 		return c.body(null, 204)
 	})
 
-	// The person's verdict for one habit on one day. `clear` retires their
-	// earlier ticks for the day, so a proposal underneath can show again —
-	// that is app/db/habits.js `cycleTick`'s unknown state.
+	// The person's answer for one habit on one day. `clear` retires their
+	// earlier ticks for the day, so a proposal underneath can show again.
 	app.post("/api/v1/habit-ticks", async (c) => {
-		const { habitId, day, value } = await body(c)
+		const { habitId, day, value, amount = null } = await body(c)
 		if (typeof habitId !== "string" || !DAY.test(day ?? "") || !["kept", "broken", CLEAR].includes(value)) {
 			return c.json({ error: "expected { habitId, day: 'YYYY-MM-DD', value: 'kept' | 'broken' | 'clear' }" }, 400)
 		}
@@ -106,7 +102,10 @@ export function habits(app) {
 		if (!(await liveRow(db, habitId))) {
 			return c.json({ error: `no habit with id ${habitId}` }, 404)
 		}
-		await setTick(db, groupId, habitId, day, value === CLEAR ? null : value)
+		if (!fitsHabit(await liveHabit(db, habitId), amount)) {
+			return c.json({ error: "amount is not an answer to this habit" }, 400)
+		}
+		await setTick(db, groupId, habitId, day, value === CLEAR ? null : { value, amount })
 		return c.body(null, 204)
 	})
 }
@@ -129,22 +128,12 @@ function dayOf(c) {
 	return DAY.test(day) ? day : null
 }
 
-/** The provided columns a client may change, validated — or `{ error }`. */
-function patchOf(bodyValue) {
-	const fields = {}
-	for (const [column, value] of Object.entries(bodyValue ?? {})) {
-		if (!EDITABLE.includes(column) || value === undefined) {
-			continue
-		}
-		if (column === "name" && (typeof value !== "string" || value.trim() === "")) {
-			return { error: "name is a non-empty string" }
-		}
-		fields[column] = value
-	}
-	if (Object.keys(fields).length === 0) {
-		return { error: "expected { name }" }
-	}
-	return { fields }
+function isName(name) {
+	return typeof name === "string" && name.trim() !== ""
+}
+
+function isWords(words) {
+	return Array.isArray(words) && words.every((word) => typeof word === "string")
 }
 
 async function liveRow(db, id) {

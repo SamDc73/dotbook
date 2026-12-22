@@ -3,7 +3,7 @@
 import * as z from "zod/v4"
 import { entriesForDay } from "../../db/entries.js"
 import { foodOn } from "../../db/food.js"
-import { habits, verdicts } from "../../db/habits.js"
+import { answeredIn, habits, verdict, verdicts } from "../../db/habits.js"
 import { screenTime } from "../../db/passive.js"
 import { pendingOccurrences } from "../../db/recurrences.js"
 import { todosForDay } from "../../db/todos.js"
@@ -47,7 +47,8 @@ export function registerDayTools(server, { db }) {
 					return {
 						id: habit.id,
 						name: habit.name,
-						verdict: tick && { value: tick.value, by: tick.by, reasoning: tick.reasoning ?? undefined },
+						...answeredIn(habit),
+						verdict: tick && verdict(habit, tick),
 					}
 				}),
 				food: foodDay(await foodOn(db, day, day)),
