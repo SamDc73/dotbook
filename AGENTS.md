@@ -132,6 +132,7 @@ Deliberately not used: TypeScript, Flutter, Kotlin-native, Python, Postgres, FCM
 - When something doesn't work, debug and fix it - don't start over with a simple version
 - **ALWAYS check existing patterns FIRST** - examine similar files before implementing new features to avoid import/pattern mismatches
 - **NEVER create aliases or wrapper functions for backward compatibility** - If renaming is needed, update all usages directly. Don't leave dead code or multiple names for the same thing. One concept = one name throughout the codebase.
+- **Work on `main`; do NOT create new branches** unless one is needed or requested - and once it is merged, delete it here and on GitHub
 - **ALWAYS mark completed tasks with [x]** - immediately after completing a task in any markdown file, add [x] to mark it as done
 
 ## Conventions
