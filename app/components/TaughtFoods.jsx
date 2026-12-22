@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Pressable, View } from "react-native"
+import { View } from "react-native"
 import { useDb } from "@/db/context"
 import { forgetFood, restoreFood, taughtFoods } from "../db/food"
 import { useLiveQuery } from "../db/use-live-query"
@@ -42,11 +42,7 @@ function TaughtRow({ food, onForget }) {
 				{food.name} → {food.source === "none" ? "not food" : food.label}
 			</Text>
 			{food.source === "none" ? null : <Text variant="data">{kcal(food.kcal)} / 100 g</Text>}
-			<Pressable onPress={forget} accessibilityRole="button" accessibilityLabel={`Forget ${food.name}`}>
-				<Text variant="label" className="font-body-medium text-primary">
-					Forget
-				</Text>
-			</Pressable>
+			<TextAction onPress={forget}>Forget</TextAction>
 		</View>
 	)
 }

@@ -14,7 +14,7 @@ import { TextAction } from "./ui/TextAction"
 // What one food in a line was read as, opened under it by a tap, and the one
 // place to say otherwise. Picking anything here teaches the name: every line
 // that says it, past and future, counts the new way. An amount is not corrected
-// here — it is in the line, so it is edited there.
+// here — it is in the line, so it is edited there, and typing one says so.
 //
 // One field does all of it (core's readCorrection): another food's name, a
 // barcode's digits, or `250 kcal / 60g`. The camera fills in the digits.
@@ -48,7 +48,7 @@ export function FoodCard({ item, onDone }) {
 					value={text}
 					onChangeText={setText}
 					onSubmitEditing={submit}
-					placeholder="another food, a barcode, 250 kcal / 60g"
+					placeholder="Name, barcode or 250 kcal / 60g"
 					accessibilityLabel={`What “${item.name}” is`}
 					autoCapitalize="none"
 					autoCorrect={false}
@@ -94,11 +94,12 @@ function useChoices(typed, item) {
 		if (packet.data === null) return { choices: [], note: "nobody has added this packet yet: type its kcal / g" }
 		return { choices: [{ ...packet.data, source: "barcode" }], note: null }
 	}
+	if (typed.kind === "amount") return { choices: [], note: "to change how much, edit the line itself" }
 	const found = foods.data ?? []
 	// What it is already read as is no choice.
 	return {
 		choices: found.filter((food) => food.label !== item.label),
-		note: foods.isSuccess && found.length === 0 ? "nothing by that name" : null,
+		note: typed.kind === "name" && foods.isSuccess && found.length === 0 ? "nothing by that name" : null,
 	}
 }
 

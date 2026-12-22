@@ -9,9 +9,9 @@ import { Text } from "../../components/ui/Text"
 // The phone's last tab: the places that did not fit in the bar. On wide
 // screens the rail lists all of them and this screen is never shown.
 const PLACES = [
-	{ href: "/templates", label: "Templates", hint: "nootstack v1.3 and friends", glyph: TemplatesGlyph },
-	{ href: "/trends", label: "Trends", hint: "moved together, not caused", glyph: TrendsGlyph },
-	{ href: "/settings", label: "Settings", hint: "server, screen time, ring", glyph: SettingsGlyph },
+	{ href: "/templates", label: "Templates", hint: "One word that logs many lines", glyph: TemplatesGlyph },
+	{ href: "/trends", label: "Trends", hint: "Moved together, not caused", glyph: TrendsGlyph },
+	{ href: "/settings", label: "Settings", hint: "Server, screen time, ring, your data", glyph: SettingsGlyph },
 ]
 
 export default function More() {

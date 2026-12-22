@@ -12,18 +12,22 @@ import { TaughtFoods } from "../../components/TaughtFoods"
 import { Input } from "../../components/ui/Input"
 import { Panel } from "../../components/ui/Panel"
 import { Text } from "../../components/ui/Text"
+import { TextAction } from "../../components/ui/TextAction"
 import { days as axisOf } from "../../db/analysis"
-import { addEntry, stampedNow } from "../../db/entries"
+import { addEntry, deleteEntry, stampedNow } from "../../db/entries"
 import { foodOn } from "../../db/food"
 import { useLiveQuery } from "../../db/use-live-query"
 import { shiftDay, today } from "../../lib/day"
 import { kcal, litres, macros, whole } from "../../lib/format"
 import { tap } from "../../lib/haptics"
+import { offerUndo } from "../../lib/undo"
 import { useDayNav } from "../../lib/use-day-nav"
 import { useToday } from "../../lib/use-today"
 
 // Two weeks: enough to say what is usual, and what the bars show.
 const WINDOW = 14
+// The one thing logged often enough to deserve a tap: it writes the line you would have typed.
+const GLASS = "250ml water"
 
 // The day's food and water, added up from the lines already in the log. Nothing
 // is entered twice: what is typed here is a log line too. No goal and no red
@@ -48,13 +52,20 @@ export default function Food() {
 	function pick(next) {
 		setPicked(followToday(next))
 	}
+	async function log(line) {
+		const id = await addEntry(db, { day, ...stampedNow(line, day) })
+		tap("logged")
+		return id
+	}
 	async function add() {
 		if (text.trim() === "") return
 		const { timeText, body } = parseLineTime(text, day)
-		const line = stampedNow(`${timeText} ${asEaten(body)}`.trim(), day)
-		await addEntry(db, { day, ...line })
-		tap("logged")
+		await log(`${timeText} ${asEaten(body)}`.trim())
 		setText("")
+	}
+	async function addGlass() {
+		const id = await log(GLASS)
+		offerUndo(`${GLASS} logged`, () => deleteEntry(db, id))
 	}
 
 	return (
@@ -70,7 +81,7 @@ export default function Food() {
 				keyboardShouldPersistTaps="handled"
 				{...pan.panHandlers}
 			>
-				<Totals total={total} usual={usual} />
+				<Totals total={total} usual={usual} onGlass={addGlass} />
 				{eaten.length === 0 ? (
 					<Text variant="line" className="text-on-surface-variant">
 						Nothing eaten in the log yet. Write it here or on Today, the way you would say it: 3 eggs and toast, 500ml
@@ -83,7 +94,9 @@ export default function Food() {
 						))}
 					</Panel>
 				)}
-				{foods.length > 0 ? <Sparkline series={{ label: `Calories, ${WINDOW} days`, bars, format: "number" }} /> : null}
+				{bars.some((value) => value !== null) ? (
+					<Sparkline series={{ label: `Calories, ${WINDOW} days`, bars, format: "number" }} />
+				) : null}
 				<TaughtFoods />
 			</ScrollView>
 			<View className="border-t border-outline-variant bg-surface px-md py-sm">
@@ -99,7 +112,7 @@ export default function Food() {
 	)
 }
 
-function Totals({ total, usual }) {
+function Totals({ total, usual, onGlass }) {
 	return (
 		<View className="flex-row items-start justify-between gap-md">
 			<View className="gap-2xs">
@@ -113,6 +126,9 @@ function Totals({ total, usual }) {
 			<View className="items-end gap-2xs">
 				<Text className="font-mono text-title3 leading-title3 tabular-nums">{litres(total.waterMl)}</Text>
 				<Text variant="data">water</Text>
+				<View>
+					<TextAction onPress={onGlass}>+ 250 ml</TextAction>
+				</View>
 			</View>
 		</View>
 	)

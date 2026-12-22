@@ -21,8 +21,8 @@ import { TextAction } from "./ui/TextAction"
 
 // The rules behind the lines that fill themselves in: class every Tue/Thu,
 // lunch at 5 daily. They sit at the foot of the Todos list, shut behind one
-// quiet toggle, and open as one more section of it. Tap a rule to edit it,
-// hold it to remove it, or import a timetable.
+// quiet toggle, and open as one more section of it. Tap a rule to edit
+// or remove it, or import a timetable.
 //
 // `children` is what shares the toggle's row (the list's own Show closed).
 export function RecurringSection({ children }) {
@@ -67,6 +67,7 @@ export function RecurringSection({ children }) {
 	}
 
 	function remove(rule) {
+		setEditing(null)
 		removeRecurrence(db, rule.id)
 		offerUndo("Rule removed", () => restoreRecurrence(db, rule.id))
 	}
@@ -85,7 +86,13 @@ export function RecurringSection({ children }) {
 					) : null}
 					{rules.map((rule) =>
 						rule.id === editing?.id ? (
-							<RecurrenceForm key={rule.id} initial={toForm(rule)} onSave={save} onCancel={stopEditing} />
+							<RecurrenceForm
+								key={rule.id}
+								initial={toForm(rule)}
+								onSave={save}
+								onCancel={stopEditing}
+								onRemove={() => remove(rule)}
+							/>
 						) : (
 							<RuleRow key={rule.id} rule={rule} onPress={setEditing} onLongPress={remove} />
 						)

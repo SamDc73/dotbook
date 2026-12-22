@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "expo-router"
 import { useState } from "react"
-import { ScrollView, View } from "react-native"
+import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useDb } from "@/db/context"
 import { ScreenHeader } from "../components/ScreenHeader"
@@ -12,9 +12,12 @@ import { Text } from "../components/ui/Text"
 import { account, logIn } from "../sync/account"
 import { syncNow } from "../sync/client"
 
+const ON_WEB = Platform.OS === "web"
+
 // Server URL, username, password → a device token, the only thing the app
 // keeps. "Create account" is the same form; the server refuses when sign-up
-// is closed. Reached from Settings, never forced: the log works offline.
+// is closed. Reached from Settings, never forced: the log works offline. On the
+// web the server is the page's own, so there is no URL to ask for.
 export default function Login() {
 	const router = useRouter()
 	const insets = useSafeAreaInsets()
@@ -29,7 +32,7 @@ export default function Login() {
 
 	// The last server this device used is offered back; typing replaces it.
 	const serverUrl = url ?? known?.url ?? ""
-	const ready = serverUrl.trim() !== "" && username.trim() !== "" && password !== "" && !busy
+	const ready = (ON_WEB || serverUrl.trim() !== "") && username.trim() !== "" && password !== "" && !busy
 
 	function back() {
 		if (router.canGoBack()) {
@@ -46,7 +49,8 @@ export default function Login() {
 			await logIn({ url: serverUrl, username, password, create })
 			await queryClient.invalidateQueries({ queryKey: ["account"] })
 			syncNow(db)
-			back()
+			if (router.canGoBack()) router.back()
+			else router.replace("/")
 		} catch (failure) {
 			setError(failure.message)
 		} finally {
@@ -56,21 +60,19 @@ export default function Login() {
 
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-			<ScreenHeader
-				title="Log in"
-				lede="Your server, your name, your password. The app keeps a token, never the password"
-				onBack={back}
-			/>
+			<ScreenHeader title="Log in" lede="The app keeps a token, never your password" onBack={back} />
 			<ScrollView contentContainerClassName="gap-md p-md" keyboardShouldPersistTaps="handled">
-				<Panel eyebrow="Server">
-					<Field
-						label="URL"
-						value={serverUrl}
-						onChangeText={setUrl}
-						placeholder="https://life.example.com"
-						keyboardType="url"
-						textContentType="URL"
-					/>
+				<Panel eyebrow="Account">
+					{ON_WEB ? null : (
+						<Field
+							label="Server"
+							value={serverUrl}
+							onChangeText={setUrl}
+							placeholder="https://life.example.com"
+							keyboardType="url"
+							textContentType="URL"
+						/>
+					)}
 					<Field
 						label="Username"
 						value={username}

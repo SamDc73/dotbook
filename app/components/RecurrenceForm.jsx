@@ -16,7 +16,7 @@ const FREQS = ["daily", "weekly", "monthly"]
 const WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 const KINDS = ["plan", "log"]
 
-export function RecurrenceForm({ initial = null, onSave, onCancel }) {
+export function RecurrenceForm({ initial = null, onSave, onCancel, onRemove = null }) {
 	const [text, setText] = useState(initial?.text ?? "")
 	const [freq, setFreq] = useState(initial?.parts.freq ?? "weekly")
 	const [byDay, setByDay] = useState(initial?.parts.byDay ?? [])
@@ -106,6 +106,11 @@ export function RecurrenceForm({ initial = null, onSave, onCancel }) {
 			</Row>
 
 			<View className="flex-row justify-end gap-sm">
+				{onRemove === null ? null : (
+					<Button variant="text" size="sm" className="mr-auto" onPress={onRemove}>
+						<Text className="text-error">Remove</Text>
+					</Button>
+				)}
 				<Button variant="text" size="sm" onPress={onCancel}>
 					<Text>Cancel</Text>
 				</Button>
@@ -117,7 +122,7 @@ export function RecurrenceForm({ initial = null, onSave, onCancel }) {
 	)
 }
 
-const SMALL = "py-2xs text-label"
+const SMALL = "pt-2xs pb-2xs text-label"
 
 function Row({ label, children }) {
 	return (
@@ -130,7 +135,7 @@ function Row({ label, children }) {
 
 function Choice({ selected, onPress, children }) {
 	return (
-		<Badge variant={selected ? "primary" : "plain"} onPress={onPress}>
+		<Badge variant={selected ? "primary" : "plain"} onPress={onPress} className="self-center">
 			{children}
 		</Badge>
 	)

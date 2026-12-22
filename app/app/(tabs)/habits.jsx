@@ -76,11 +76,11 @@ export default function Habits() {
 			className="flex-1 bg-background"
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
 		>
-			<ScreenHeader title="Habits" lede="tap a day to cycle it: yes, no, unknown" />
+			<ScreenHeader title="Habits" lede="Tap a day to mark it kept, broken or unknown" />
 			<ScrollView className="flex-1" contentContainerClassName="p-md" keyboardShouldPersistTaps="handled">
 				{list.length === 0 ? (
 					<Text variant="line" className="text-on-surface-variant">
-						No habits yet. Name one below — "meditate", "no sugar". A day is yes or no.
+						No habits yet. Name one below — "meditate", "no sugar". A day is kept or broken.
 					</Text>
 				) : (
 					<View className="flex-row overflow-hidden rounded-md border border-outline-variant bg-surface shadow-panel">

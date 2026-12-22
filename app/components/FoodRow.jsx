@@ -41,7 +41,8 @@ export const FoodRow = memo(function FoodRow({ item, open, onToggle }) {
 function readAs(item) {
 	if (item.kcal === null) return "what is it?"
 	if (item.source === "typed") return "as written"
-	return item.grams === null ? item.label : `${item.label} · ${grams(item.grams)}`
+	// Water says its millilitres already.
+	return item.grams === null || item.waterMl > 0 ? item.label : `${item.label} · ${grams(item.grams)}`
 }
 
 function amount(item) {
