@@ -17,6 +17,7 @@
 		"expensify-common": "^2.0.204",
 		"expo": "~57.0.21",
 		"expo-build-properties": "~57.0.22",
+		"expo-camera": "~57.0.4",
 		"expo-constants": "~57.0.17",
 		"expo-dev-client": "~57.0.18",
 		"expo-device": "~57.0.1",

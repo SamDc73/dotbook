@@ -14,7 +14,9 @@
 		"./db": "./src/db/index.js",
 		"./import": "./src/import/index.js",
 		"./markdown": "./src/markdown/index.js",
-		"./analysis": "./src/analysis/index.js"
+		"./analysis": "./src/analysis/index.js",
+		"./food": "./src/food/index.js",
+		"./foods.db": "./data/foods.db"
 	},
 	"dependencies": {
 		"@actual-app/crdt": "3.1.2",
@@ -25,6 +27,7 @@
 		"papaparse": "5.7.0",
 		"parse-duration": "^2.1.8",
 		"rrule-es": "^1.0.0",
+		"stemmer": "^2.0.1",
 		"uuidv7": "^1.2.1"
 	},
 	"scripts": {

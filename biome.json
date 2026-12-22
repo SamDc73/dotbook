@@ -209,7 +209,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["app/e2e/**", "server/src/**", "research/**"],
+			"includes": ["app/e2e/**", "server/src/**", "research/**", "packages/core/scripts/**"],
 			"linter": { "rules": { "suspicious": { "noConsole": "off" } } }
 		}
 	],

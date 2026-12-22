@@ -9,6 +9,7 @@ build/
 .env.*
 !.env.example
 *.db
+!packages/core/data/foods.db
 *.db-journal
 *.sqlite
 *.sqlite3
