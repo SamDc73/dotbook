@@ -174,8 +174,7 @@ function Reminders() {
 // Syncs with the server when there is one configured: on start, on foreground,
 // and after local changes settle. See app/sync.
 function Sync() {
-	const db = useDb()
-	useSync(db)
+	useSync()
 	return null
 }
 

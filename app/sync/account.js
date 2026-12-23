@@ -2,6 +2,7 @@ import * as Device from "expo-device"
 import { Platform } from "react-native"
 import Storage from "../lib/kv"
 import { SETTINGS, STATUS, settings } from "./client"
+import { request, serverAddress } from "./request"
 
 // Logging in and out. A login is a device token from the server, kept in
 // kv-store with the URL and group; the app never keeps the password. The log
@@ -13,8 +14,8 @@ import { SETTINGS, STATUS, settings } from "./client"
  * reason otherwise.
  */
 export async function logIn({ url, username, password, create = false }) {
-	const base = url.trim().replace(/\/+$/, "")
-	const response = await fetch(`${base}/api/v1/${create ? "users" : "sessions"}`, {
+	const base = serverAddress(url)
+	const response = await request(`${base}/api/v1/${create ? "users" : "sessions"}`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ username: username.trim(), password, device: deviceName() }),
@@ -39,7 +40,10 @@ export async function logOut() {
 	const { url, token } = await settings()
 	if (url !== "" && token !== "") {
 		try {
-			await fetch(`${url}/api/v1/sessions/current`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } })
+			await request(`${url}/api/v1/sessions/current`, {
+				method: "DELETE",
+				headers: { Authorization: `Bearer ${token}` },
+			})
 		} catch {
 			// Offline: the token dies here anyway, and the server's copy is revoked next time it is seen.
 		}

@@ -2,6 +2,7 @@ import { reannotate } from "../db/entries"
 import { adapterFor } from "../db/sync"
 import Storage from "../lib/kv"
 import { reconcile } from "../notifications/reminders"
+import { request } from "./request"
 import { runRound } from "./round"
 
 // The sync client: settings from kv-store (written by a login, account.js),
@@ -48,7 +49,7 @@ async function run(db) {
 	}
 
 	async function post(body) {
-		const response = await fetch(`${url}/api/v1/sync`, {
+		const response = await request(`${url}/api/v1/sync`, {
 			method: "POST",
 			headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
 			body: JSON.stringify(body),

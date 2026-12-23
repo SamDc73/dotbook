@@ -7,7 +7,8 @@ import { useLiveQuery } from "../db/use-live-query"
 import { clock } from "../lib/format"
 import Storage from "../lib/kv"
 import { account, logOut } from "../sync/account"
-import { STATUS, syncNow } from "../sync/client"
+import { STATUS } from "../sync/client"
+import { useSyncNow } from "../sync/use-sync-now"
 import { Button } from "./ui/Button"
 import { Text } from "./ui/Text"
 
@@ -23,14 +24,10 @@ export function ServerSettings() {
 	const db = useDb()
 	const router = useRouter()
 	const queryClient = useQueryClient()
+	const syncNow = useSyncNow()
 	const { data: who = EMPTY_ACCOUNT } = useQuery({ queryKey: ACCOUNT_KEY, queryFn: account })
 	const { data: status = EMPTY_STATUS } = useQuery({ queryKey: STATUS_KEY, queryFn: readStatus })
 	const [row] = useLiveQuery(["sync", "waiting"], () => waiting(db))
-
-	async function sync() {
-		await syncNow(db)
-		queryClient.invalidateQueries({ queryKey: ["sync"] })
-	}
 
 	async function leave() {
 		await logOut()
@@ -63,7 +60,7 @@ export function ServerSettings() {
 			</Text>
 			{db !== null && (
 				<View className="flex-row items-center gap-md">
-					<Button variant="tonal" onPress={sync}>
+					<Button variant="tonal" onPress={syncNow}>
 						<Text>Sync now</Text>
 					</Button>
 					<StatusLine status={status} waiting={row?.waiting ?? 0} />

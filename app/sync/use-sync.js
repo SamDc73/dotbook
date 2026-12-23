@@ -1,7 +1,8 @@
 import { addDatabaseChangeListener } from "expo-sqlite"
 import { useEffect } from "react"
 import { AppState } from "react-native"
-import { isSyncing, syncNow } from "./client"
+import { isSyncing } from "./client"
+import { useSyncNow } from "./use-sync-now"
 
 // When to sync: on start, on every return to the foreground, and 3 s after the
 // last local change settles. Rows a sync round writes itself are ignored (the
@@ -13,18 +14,20 @@ const SETTLE_MS = 3000
 const DERIVED_TABLES = new Set(["entry_foods", "food_readings"])
 const MESSAGE_TABLES = new Set(["messages_crdt", "messages_clock"])
 
-export function useSync(db) {
+export function useSync() {
+	const syncNow = useSyncNow()
+
 	useEffect(() => {
-		syncNow(db)
+		syncNow()
 		const foreground = AppState.addEventListener("change", (state) => {
-			if (state === "active") syncNow(db)
+			if (state === "active") syncNow()
 		})
 
 		let settle = null
 		const changes = addDatabaseChangeListener(({ tableName }) => {
 			if (isSyncing() || MESSAGE_TABLES.has(tableName) || DERIVED_TABLES.has(tableName)) return
 			clearTimeout(settle)
-			settle = setTimeout(() => syncNow(db), SETTLE_MS)
+			settle = setTimeout(syncNow, SETTLE_MS)
 		})
 
 		return () => {
@@ -32,5 +35,5 @@ export function useSync(db) {
 			changes.remove()
 			clearTimeout(settle)
 		}
-	}, [db])
+	}, [syncNow])
 }

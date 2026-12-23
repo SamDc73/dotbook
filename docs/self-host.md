@@ -92,8 +92,10 @@ app changes.
 
 ## Pointing the phone at the server
 
-In the app: **Settings → Server → Log in**, enter `http://<host>`, your
-username and password. The phone keeps a token, never the password; **Log out**
+In the app: **Settings → Server → Log in**, enter the server's address, your
+username and password. An IP is enough (`192.168.1.20`, or `192.168.1.20:3000`
+for another port), and over a VPN such as Tailscale the same one works away from
+home; a domain is taken as HTTPS. The phone keeps a token, never the password; **Log out**
 revokes it on the server. Until then the phone runs fully offline; nothing is
 lost, sync just has not started.
 

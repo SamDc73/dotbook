@@ -3,14 +3,13 @@ import { useRouter } from "expo-router"
 import { useState } from "react"
 import { Platform, ScrollView, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useDb } from "@/db/context"
 import { ScreenHeader } from "../components/ScreenHeader"
 import { Button } from "../components/ui/Button"
 import { Field } from "../components/ui/Field"
 import { Panel } from "../components/ui/Panel"
 import { Text } from "../components/ui/Text"
 import { account, logIn } from "../sync/account"
-import { syncNow } from "../sync/client"
+import { useSyncNow } from "../sync/use-sync-now"
 
 const ON_WEB = Platform.OS === "web"
 
@@ -21,7 +20,7 @@ const ON_WEB = Platform.OS === "web"
 export default function Login() {
 	const router = useRouter()
 	const insets = useSafeAreaInsets()
-	const db = useDb()
+	const syncNow = useSyncNow()
 	const queryClient = useQueryClient()
 	const { data: known } = useQuery({ queryKey: ["account"], queryFn: account })
 	const [url, setUrl] = useState(null)
@@ -48,7 +47,7 @@ export default function Login() {
 		try {
 			await logIn({ url: serverUrl, username, password, create })
 			await queryClient.invalidateQueries({ queryKey: ["account"] })
-			syncNow(db)
+			syncNow()
 			if (router.canGoBack()) router.back()
 			else router.replace("/")
 		} catch (failure) {
@@ -68,7 +67,7 @@ export default function Login() {
 							label="Server"
 							value={serverUrl}
 							onChangeText={setUrl}
-							placeholder="https://life.example.com"
+							placeholder="192.168.1.20 or life.example.com"
 							keyboardType="url"
 							autoCapitalize="none"
 							autoCorrect={false}
