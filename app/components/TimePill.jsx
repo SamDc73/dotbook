@@ -26,3 +26,15 @@ export function TimePill({ tsStart, tsEnd = null }) {
 		</View>
 	)
 }
+
+const BLANK_CLOCK = "\u00a0".repeat(8)
+
+// What stands where a time would: as wide and as tall as a pill, with a glyph at its end.
+export function TimeColumn({ children }) {
+	return (
+		<View className="px-xs py-3xs">
+			<Text variant="mono">{BLANK_CLOCK}</Text>
+			<View className="absolute inset-0 items-end justify-center">{children}</View>
+		</View>
+	)
+}

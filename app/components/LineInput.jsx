@@ -79,7 +79,7 @@ export function LineInput({ value, day, now = Date.now(), selectEnd = false, cla
 
 	return (
 		<Input
-			className={className ?? "flex-1 font-body text-callout text-on-surface"}
+			className={className ?? "flex-1 pl-0 font-body text-callout text-on-surface"}
 			style={webStyle}
 			value={value}
 			parser={parser}

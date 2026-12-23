@@ -9,7 +9,8 @@ import { Text } from "./Text"
 // thing (`3d late`, `nootstack v1.3`, `kept`) and is pressable only when it is
 // given an onPress. `caps` is the state-label form: uppercase, letterspaced.
 // Caption mono, one line, so a chip stands barely taller than the log line it
-// sits in; its corner is the caption's (radius-chip).
+// sits in; its corner is the caption's (radius-chip). `inline` sits it on a log line's
+// baseline without its hairline making the row taller.
 const badgeVariants = cva("self-start flex-row items-center gap-3xs rounded-chip border px-xs py-3xs", {
 	variants: {
 		variant: {
@@ -41,12 +42,17 @@ const labelVariants = cva("font-mono-medium text-caption leading-caption", {
 	defaultVariants: { variant: "primary", caps: false },
 })
 
-export function Badge({ variant, caps = false, className, children, onPress, ...props }) {
+export function Badge({ variant, caps = false, inline = false, className, children, onPress, ...props }) {
 	const Box = onPress ? Pressable : View
 	return (
 		<Box
 			onPress={onPress}
-			className={cn(badgeVariants({ variant }), onPress ? "hover:opacity-90 active:opacity-80" : null, className)}
+			className={cn(
+				badgeVariants({ variant }),
+				inline ? "-my-2xs self-baseline" : null,
+				onPress ? "hover:opacity-90 active:opacity-80" : null,
+				className
+			)}
 			{...props}
 		>
 			<Text className={labelVariants({ variant, caps })}>{children}</Text>

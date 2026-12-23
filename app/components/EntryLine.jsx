@@ -115,7 +115,7 @@ export const EntryLine = memo(function EntryLine({
 				</Text>
 				{energy > 0 ? <Text variant="data">{kcal(energy)}</Text> : null}
 				{isPlan && hasPassed(entry) ? (
-					<Badge variant="warning" onPress={confirm}>
+					<Badge inline variant="warning" onPress={confirm}>
 						did it?
 					</Badge>
 				) : null}
@@ -124,13 +124,14 @@ export const EntryLine = memo(function EntryLine({
 						as={hasReminder ? BellRing : Bell}
 						label={hasReminder ? "Remove reminder" : "Remind me at this time"}
 						onPress={bell}
-						className="-my-xs -mr-xs self-center"
+						className="-my-lg -mr-xs self-center"
 						iconClassName={hasReminder ? "text-primary" : "text-outline"}
 					/>
 				) : null}
 				{/* The other side of a sync clash, kept as its own line (core sync/conflicts.js). */}
 				{entry.source === CONFLICT_SOURCE ? (
 					<Badge
+						inline
 						variant="warning"
 						accessibilityLabel="The same line was changed on another device; this is the other version"
 					>
@@ -138,7 +139,7 @@ export const EntryLine = memo(function EntryLine({
 					</Badge>
 				) : null}
 				{entry.template_name !== null ? (
-					<Badge variant="primary" onPress={toggle}>
+					<Badge inline variant="primary" onPress={toggle}>
 						{entry.template_name} v{entry.version_label} {expanded ? "▾" : "▸"}
 					</Badge>
 				) : null}

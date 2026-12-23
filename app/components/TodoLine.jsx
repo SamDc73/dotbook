@@ -12,7 +12,7 @@ import { shiftDay, today } from "../lib/day"
 import { clock, weekday } from "../lib/format"
 import { gutter } from "../lib/gutter"
 import { tap } from "../lib/haptics"
-import { TimePill } from "./TimePill"
+import { TimeColumn, TimePill } from "./TimePill"
 import { Badge } from "./ui/Badge"
 import { Icon } from "./ui/Icon"
 import { HIT_SLOP, PRESS_INK, PRESS_ROW } from "./ui/press"
@@ -39,6 +39,9 @@ export const TodoLine = memo(function TodoLine({ todo, onClose }) {
 		setChoosing((shown) => !shown)
 	}
 
+	const timed = todo.planned_start !== null
+	const box = <Icon as={Square} className="text-on-surface-variant" />
+
 	return (
 		<>
 			<Pressable onLongPress={trash} className={`${gutter(null)} flex-row items-baseline gap-sm py-xs ${PRESS_ROW}`}>
@@ -46,20 +49,24 @@ export const TodoLine = memo(function TodoLine({ todo, onClose }) {
 					onPress={done}
 					hitSlop={HIT_SLOP}
 					accessibilityLabel={`Done: ${todo.text}`}
-					className={`self-center ${PRESS_INK}`}
+					className={`${timed ? "-my-xs self-center" : ""} ${PRESS_INK}`}
 				>
-					<Icon as={Square} className="text-on-surface-variant" />
+					{timed ? box : <TimeColumn>{box}</TimeColumn>}
 				</Pressable>
-				{todo.planned_start !== null && localDay(todo.planned_start) !== today() ? (
+				{timed && localDay(todo.planned_start) !== today() ? (
 					<Text variant="data">{weekday(localDay(todo.planned_start))}</Text>
 				) : null}
-				{todo.planned_start !== null ? <TimePill tsStart={todo.planned_start} tsEnd={todo.planned_end} /> : null}
+				{timed ? <TimePill tsStart={todo.planned_start} tsEnd={todo.planned_end} /> : null}
 				<Pressable onPress={open} className="flex-1">
 					<Text variant="line">{todo.text}</Text>
 				</Pressable>
-				{todo.started_ts !== null ? <Badge variant="primary">working on it</Badge> : null}
+				{todo.started_ts !== null ? (
+					<Badge inline variant="primary">
+						working on it
+					</Badge>
+				) : null}
 				{todo.days_late > 0 ? (
-					<Badge variant="error" onPress={unplanned ? toggleChoosing : undefined}>
+					<Badge inline variant="error" onPress={unplanned ? toggleChoosing : undefined}>
 						{lateLabel(todo.days_late)}
 					</Badge>
 				) : null}
@@ -129,14 +136,21 @@ export const DoneLine = memo(function DoneLine({ entry }) {
 	const role = roleOf(entry, body)
 	const text = entry.todo_text ?? body.replace(/^(done|trashed|started):\s*/, "")
 	const struck = role !== "started"
+	const glyph = <Icon as={GLYPH[role]} className={struck ? "text-success" : "text-primary"} />
 	return (
 		<Pressable
 			className={`${gutter(entry.ts_start)} flex-row items-baseline gap-sm py-xs`}
 			accessibilityLabel={`${role === "finished" ? "done" : role}: ${text}`}
 			accessibilityRole="text"
 		>
-			<Icon as={GLYPH[role]} className={role === "started" ? "self-center text-primary" : "self-center text-success"} />
-			{timeText !== "" ? <TimePill tsStart={entry.ts_start} tsEnd={entry.ts_end} /> : null}
+			{timeText === "" ? (
+				<TimeColumn>{glyph}</TimeColumn>
+			) : (
+				<>
+					<View className="-my-xs self-center">{glyph}</View>
+					<TimePill tsStart={entry.ts_start} tsEnd={entry.ts_end} />
+				</>
+			)}
 			<Text variant="line" className={struck ? "flex-1 text-on-surface-variant line-through" : "flex-1"}>
 				{text}
 			</Text>
