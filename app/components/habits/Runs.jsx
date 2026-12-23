@@ -1,7 +1,7 @@
 import { amountText, dayTone, isKept } from "@dotbook/core/habits"
 import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import Svg, { ClipPath, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg"
+import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg"
 import { barHalf, barsPath, inBar } from "../../lib/habitShapes"
 import { sayDay } from "../../lib/sayDay"
 import { useEased } from "../../lib/use-eased"
@@ -10,6 +10,13 @@ import { Answer, AnswerText } from "./Answer"
 import { DashRing } from "./DashRing"
 
 const INSET = 3 // between the end of a bar and the edge of its day
+// Hard edges at both ends of the picked day: the bar's own path, filled for that day only.
+const ONE_DAY = [
+	["before", 0, 0],
+	["start", 0, 1],
+	["end", 1, 1],
+	["after", 1, 0],
+]
 const FADE = 13 // how far a bar from before the first day takes to appear
 
 // Days in a row join into one bar, thicker and deeper in colour on bigger days.
@@ -65,6 +72,9 @@ function Bars({ row, backs, width, height, pickedBack }) {
 		: []
 	const stops = [...fadeIn, ...barStops(tones)]
 	const id = `bar-${row.habit.id}`
+	const shaded = pickedBack !== null && inBar(row.ticks[pickedBack])
+	const from = backs.indexOf(pickedBack) * column
+	const shade = shaded ? picked(dayTone(row.habit, row.ticks, row.ticks[pickedBack])) : undefined
 
 	return (
 		<Svg width={width} height={height} style={LAYER.under}>
@@ -74,21 +84,14 @@ function Bars({ row, backs, width, height, pickedBack }) {
 						<Stop key={at} offset={at} stopColor={soft(tone)} stopOpacity={opacity} />
 					))}
 				</LinearGradient>
-				<ClipPath id={`${id}-clip`}>
-					<Path d={path} />
-				</ClipPath>
+				<LinearGradient id={`${id}-day`} gradientUnits="userSpaceOnUse" x1={from} y1={0} x2={from + column} y2={0}>
+					{ONE_DAY.map(([side, at, opacity]) => (
+						<Stop key={side} offset={at} stopColor={shade} stopOpacity={opacity} />
+					))}
+				</LinearGradient>
 			</Defs>
 			<Path d={path} fill={`url(#${id})`} />
-			{pickedBack !== null && inBar(row.ticks[pickedBack]) ? (
-				<Rect
-					x={backs.indexOf(pickedBack) * column}
-					y={0}
-					width={column}
-					height={height}
-					fill={picked(dayTone(row.habit, row.ticks, row.ticks[pickedBack]))}
-					clipPath={`url(#${id}-clip)`}
-				/>
-			) : null}
+			{shaded ? <Path d={path} fill={`url(#${id}-day)`} /> : null}
 		</Svg>
 	)
 }
