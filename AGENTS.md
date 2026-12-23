@@ -82,6 +82,11 @@ nothing about the web at runtime; the browser check does.
     parent's. Give the nested one the same colour class.
 12. **No token named `--font-mono`, `--font-sans` or `--font-serif`.** NativeWind sets those per
     platform and wins on Android, silently: the face falls back to the system's.
+13. **`react-native-css` is patched** (`patches/`, two one-line fixes; the size one is upstream in 4.0). Unpatched, it
+    ignores `inlineRem` from `metro.config.js`, so one rem is 14 on the phone, and it multiplies
+    every `leading-*` by the font size. Drop the patch only when both hold without it.
+14. **In a baseline row on Android, everything centred or pinned to the top still counts towards the row's height.** Give an icon a
+    negative margin there, and a chip `inline`.
 
 ### No telemetry
 

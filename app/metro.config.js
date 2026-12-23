@@ -10,4 +10,5 @@ config.watchFolders = [require("node:path").resolve(__dirname, "..")]
 // web bundle's import graph — _layout.jsx imports it for the native branch.
 config.resolver.assetExts.push("wasm")
 
-module.exports = withNativeWind(config, { input: "./global.css" })
+// One rem is 16 on the phone as in the browser; left out, NativeWind takes 14.
+module.exports = withNativeWind(config, { input: "./global.css", inlineRem: 16 })

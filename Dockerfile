@@ -16,6 +16,7 @@ ENV CI=1 EXPO_NO_TELEMETRY=1 DO_NOT_TRACK=1
 
 # Manifests first so `bun install` is cached until a dependency changes.
 COPY package.json bun.lock ./
+COPY patches patches/
 COPY packages/core/package.json packages/core/
 COPY app/package.json app/
 COPY server/package.json server/

@@ -1,0 +1,55 @@
+diff --git a/node_modules/react-native-css/.bun-tag-adad1c16d071bc0a b/.bun-tag-adad1c16d071bc0a
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/dist/commonjs/compiler/declarations.js b/dist/commonjs/compiler/declarations.js
+index 22509fe35674bb09ca156606b3e48d99c4bf3f6c..a9254154ddf24f94da9435650f27e602273ad93f 100644
+--- a/dist/commonjs/compiler/declarations.js
++++ b/dist/commonjs/compiler/declarations.js
+@@ -1598,7 +1598,7 @@ function parseFontFamily({
+   return value[0];
+ }
+ function parseLineHeightDeclaration(declaration, builder) {
+-  builder.addDescriptor("line-height", [{}, "lineHeight", [parseLineHeight(declaration.value, builder)], 1]);
++  builder.addDescriptor("line-height", parseLineHeight(declaration.value, builder));
+ }
+ function parseLineHeight(value, builder) {
+   switch (value.type) {
+diff --git a/dist/commonjs/metro/metro-transformer.js b/dist/commonjs/metro/metro-transformer.js
+index 7aa9d00f7033199efde3a6e38ddd098ace6a28a6..3d681df5e3a19fecea4f0c8d27c8ecd8abe63435 100644
+--- a/dist/commonjs/metro/metro-transformer.js
++++ b/dist/commonjs/metro/metro-transformer.js
+@@ -21,7 +21,7 @@ async function transform(config, projectRoot, filePath, data, options) {
+   });
+   const css = cssFile.output[0].data.css.code.toString();
+   const productionJS = (0, _index.compile)(css, {
+-    ...options.reactNativeCSS,
++    ...config.reactNativeCSS,
+     filename: filePath,
+     projectRoot: projectRoot
+   }).stylesheet();
+diff --git a/dist/module/compiler/declarations.js b/dist/module/compiler/declarations.js
+index 9f4abf182e769b8c4836a419d37a7ae1afd55ede..360c89c2147357c5119b87927950eeafb616903c 100644
+--- a/dist/module/compiler/declarations.js
++++ b/dist/module/compiler/declarations.js
+@@ -1517,7 +1517,7 @@ function parseFontFamily({
+   return value[0];
+ }
+ export function parseLineHeightDeclaration(declaration, builder) {
+-  builder.addDescriptor("line-height", [{}, "lineHeight", [parseLineHeight(declaration.value, builder)], 1]);
++  builder.addDescriptor("line-height", parseLineHeight(declaration.value, builder));
+ }
+ export function parseLineHeight(value, builder) {
+   switch (value.type) {
+diff --git a/dist/module/metro/metro-transformer.js b/dist/module/metro/metro-transformer.js
+index 7293ae17ef66005304e8740b9e1f9d097afcb79b..cbe2fd78a9db8ef765935d949fdaf2e9106872e5 100644
+--- a/dist/module/metro/metro-transformer.js
++++ b/dist/module/metro/metro-transformer.js
+@@ -17,7 +17,7 @@ export async function transform(config, projectRoot, filePath, data, options) {
+   });
+   const css = cssFile.output[0].data.css.code.toString();
+   const productionJS = compile(css, {
+-    ...options.reactNativeCSS,
++    ...config.reactNativeCSS,
+     filename: filePath,
+     projectRoot: projectRoot
+   }).stylesheet();
