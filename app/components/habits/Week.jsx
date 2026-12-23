@@ -55,7 +55,7 @@ function DayName({ day, today, picked }) {
 	const colour = dayColour(today, picked)
 	return (
 		<View className="flex-1 px-3xs">
-			<View className="items-center py-2xs">
+			<View className="items-center py-xs">
 				{picked ? <View className="absolute inset-0 rounded-md bg-inverse-surface" /> : null}
 				<Text variant="caption" className={colour ?? "text-on-surface-variant"}>
 					{weekday(day)}

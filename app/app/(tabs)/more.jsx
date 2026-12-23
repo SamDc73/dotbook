@@ -21,7 +21,7 @@ export default function More() {
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
 			<ScreenHeader title="More" lede="Templates, trends and settings" />
-			<View className="px-md">
+			<View className="px-md pt-xs">
 				{PLACES.map((place) => (
 					<Pressable
 						key={place.href}
@@ -29,7 +29,7 @@ export default function More() {
 						className={`flex-row items-center gap-md border-b border-dashed border-outline-variant py-sm ${PRESS_ROW}`}
 					>
 						<Icon as={place.glyph} className="text-on-surface-variant" />
-						<View className="flex-1">
+						<View className="flex-1 gap-2xs">
 							<Text variant="line">{place.label}</Text>
 							<Text variant="caption" className="text-on-surface-variant">
 								{place.hint}

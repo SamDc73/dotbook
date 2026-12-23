@@ -10,7 +10,7 @@ export function Segmented({ label, options, value, onChange }) {
 		<View
 			accessibilityRole="radiogroup"
 			accessibilityLabel={label}
-			className="flex-row gap-3xs rounded-lg bg-surface-container p-3xs"
+			className="flex-row gap-3xs rounded-md bg-surface-container p-3xs"
 		>
 			{options.map((option) => {
 				const chosen = option.value === value
@@ -22,7 +22,7 @@ export function Segmented({ label, options, value, onChange }) {
 						aria-checked={chosen}
 						onPress={() => onChange(option.value)}
 						className={cn(
-							"min-h-cell flex-1 items-center justify-center rounded-lg px-2xs",
+							"min-h-cell flex-1 items-center justify-center rounded-chip px-2xs",
 							PRESS_INK,
 							chosen && !option.fill && "bg-surface"
 						)}

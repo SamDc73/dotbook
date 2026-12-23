@@ -20,7 +20,7 @@ const MARGIN = 29 // today's dot stands this far from the right edge, in line wi
 export function Tide({ rows, picked, onPress, onPick, onRemove }) {
 	const [oldest, today] = [rows[0].days[DAYS - 1], rows[0].days[0]]
 	return (
-		<View className="pt-xs">
+		<View className="pt-sm">
 			{rows.map((row) => (
 				<Sea
 					key={row.habit.id}

@@ -49,7 +49,7 @@ export function DataSection() {
 				One Markdown file: the log by day, then todos, habits, templates and recurring rules. Importing it again adds
 				only what is missing.
 			</Text>
-			<View className="flex-row items-center gap-md">
+			<View className="flex-row items-center gap-sm">
 				<Button variant="tonal" onPress={exportAll}>
 					<Text>Export</Text>
 				</Button>

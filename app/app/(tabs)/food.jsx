@@ -105,7 +105,7 @@ export default function Food() {
 
 function Totals({ total, usual, onGlass }) {
 	return (
-		<View className="flex-row items-start justify-between gap-md">
+		<View className="flex-row items-baseline justify-between gap-md">
 			<View className="gap-2xs">
 				<Text variant="title">{kcal(total.kcal)}</Text>
 				{usual === null ? null : <Text variant="data">usually {whole(usual)}</Text>}
